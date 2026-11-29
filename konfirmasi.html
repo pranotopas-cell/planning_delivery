@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CONFIRMATION HUB - CARTRACK LIVE </title>
+    <title>CONFIRMATION HUB - CARTRACK LIVE</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Montserrat:wght@700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
@@ -133,16 +133,15 @@
         <option value="PT.GERBANG PERKASA PRATAMA">
         <option value="PT.INVESTAMA KALIMANTAN ENERGI">
         <option value="PT.INDO DHARMA ENERGI">
-     </datalist>
+    </datalist>
 
     <datalist id="list_cust">
-       <datalist id="list_cust">
         <option value="082154201859">PAN - DODIK HARIANTO</option>
         <option value="082255430046">PAN - BUNGA SIHOMBING</option>
         <option value="082234422799">PAN - LIA NOVITA</option>
         <option value="082253091913">PAN - OFFICIAL PHONE</option>
         <option value="081350373893">PAN - ZAENURI</option>
-        <option value="081325244335">BAP -  P USMAN</option>
+        <option value="081325244335">BAP - P USMAN</option>
         <option value="08114319721">BAP - P FERRY</option>
         <option value="085649518322">FORTUNA - AKHMAD</option>
         <option value="085606690918">FORTUNA - HILMI</option>
@@ -211,15 +210,17 @@
         const SUPABASE_URL = 'https://ntaectphgoelmhzrkatp.supabase.co';
         const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im50YWVjdHBoZ29lbG1oenJrYXRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI1NzExNDYsImV4cCI6MjA4ODE0NzE0Nn0.-8E98wpkzHBARRhW6PKhBtf2XKhWFjq7idAzw9jlcKg';
         const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        const NAMA_TABEL = 'data_pengiriman'; 
+        const NAMA_TABEL = 'data_pengiriman';
 
-        // DOMAIN HOSING/VERCEL UNTUK LINK SMART PROXY
+        // URL halaman tracking
         const BASE_TRACKING_URL = window.location.origin + "/track.html";
 
         const databaseSopir = {
-            "ALFIN PURNAWAN": "082253835106", "WAHYUDI": "085392181645",
+            "ALFIN PURNAWAN": "082253835106",
+            "WAHYUDI": "085392181645",
             "WASIT SUSANTO": "081349186932",
-            "SUPRIYADI": "082330138377", "NUR KHOLIS": "082151512123",
+            "SUPRIYADI": "082330138377",
+            "NUR KHOLIS": "082151512123",
             "AGUS WANTO": "081228008887"
         };
 
@@ -233,21 +234,62 @@
             return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
         }
 
+        function formatTanggalRow(rawDate) {
+            if (!rawDate) return getTanggalSekarang();
+            const parsed = new Date(String(rawDate).length === 10 ? `${rawDate}T00:00:00` : rawDate);
+            if (Number.isNaN(parsed.getTime())) return String(rawDate);
+            return parsed.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function normalizeIsoDate(rawDate) {
+            if (!rawDate) return '';
+            const str = String(rawDate).trim();
+            if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.substring(0, 10);
+            const parsed = new Date(str);
+            if (Number.isNaN(parsed.getTime())) return '';
+            const y = parsed.getFullYear();
+            const m = String(parsed.getMonth() + 1).padStart(2, '0');
+            const d = String(parsed.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function cleanPoCustomer(rawPo) {
+            const val = String(rawPo ?? '').trim();
+            const upper = val.toUpperCase();
+            if (!val || upper === 'EMPTY' || upper === 'NULL' || upper === '-') return '';
+            return val;
+        }
+
+        function escapeAttr(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function escapeJsArg(val) {
+            return String(val ?? '')
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'");
+        }
+
         async function ambilData() {
             const tbody = document.getElementById('tabel-supabase');
             const loading = document.getElementById('loading-state');
-            
-            if(!tbody) return;
-            
+
+            if (!tbody) return;
+
             tbody.innerHTML = '';
             loading.style.display = 'block';
 
             try {
-                // HANYA MENGAMBIL DATA YANG STATUSNYA PROSES
                 const { data, error } = await _supabase
                     .from(NAMA_TABEL)
                     .select('*')
-                    .ilike('status', '%PROSES%');
+                    .ilike('status', '%PROSES%')
+                    .order('id', { ascending: false });
 
                 loading.style.display = 'none';
 
@@ -260,13 +302,17 @@
 
                 let html = '';
                 data.forEach((row, index) => {
-                    const idRow = row.id || '';
+                    const idRow = row.id ?? row.id_pengiriman ?? '';
+                    const noPoClean = cleanPoCustomer(row.no_po_customer);
                     const namaMentah = (row.sopir || row.Sopir || row.driver || '').toUpperCase();
                     const namaPertama = namaMentah.split(/[,/]/)[0].trim();
                     const namaDepan = namaPertama.split(' ')[0];
                     const telpSopir = databaseSopir[namaPertama] || databaseSopir[namaDepan] || '';
 
                     const nopol = row.nopol || row.Nopol || row.unit || '-';
+                    const rawTgl = row.tanggal || row.Tanggal || row.tgl_pengiriman || '';
+                    const tglIso = normalizeIsoDate(rawTgl);
+                    const tglTampil = formatTanggalRow(rawTgl);
                     const tujuan = row.delivery_to || row.Tujuan || row.lokasi || '-';
                     const qty = row.jumlah_keluar || row.qty || '0';
                     const statusRaw = (row.status || 'PROSES').toUpperCase();
@@ -277,30 +323,30 @@
                         <tr>
                             <td>
                                 <div class="nopol-container">
-                                    <div class="fw-bold text-dark text-nowrap">${nopol}</div>
-                                    <div class="text-muted" style="font-size:10px">${getTanggalSekarang()}</div>
+                                    <div class="fw-bold text-dark text-nowrap">${escapeAttr(nopol)}</div>
+                                    <div class="text-muted" style="font-size:10px">${escapeAttr(tglTampil)}</div>
                                 </div>
                             </td>
                             <td>
                                 <input type="text" id="trans_${index}" class="form-control form-control-sm form-control-custom" 
-                                       value="${transportir}" list="list_transportir">
+                                       value="${escapeAttr(transportir)}" list="list_transportir">
                             </td>
                             <td>
-                                <span class="sopir-name text-nowrap">${namaMentah}</span>
+                                <span class="sopir-name text-nowrap">${escapeAttr(namaMentah)}</span>
                                 <div class="d-flex align-items-center mt-1">
                                     <i class="fas fa-phone-alt me-1" style="font-size:10px; color:#aaa;"></i>
-                                    <input type="text" id="sopir_telp_${index}" class="telp-input" value="${telpSopir}" placeholder="No Telp...">
+                                    <input type="text" id="sopir_telp_${index}" class="telp-input" value="${escapeAttr(telpSopir)}" placeholder="No Telp...">
                                 </div>
                             </td>
-                            <td class="text-center"><span class="fw-bold small text-dark">${tujuan}</span></td>
-                            <td class="text-center"><span class="badge bg-light text-dark border border-secondary">${qty} KL</span></td>
-                            <td class="text-center"><span class="badge-common ${statusClass}">${statusRaw}</span></td>
+                            <td class="text-center"><span class="fw-bold small text-dark">${escapeAttr(tujuan)}</span></td>
+                            <td class="text-center"><span class="badge bg-light text-dark border border-secondary">${escapeAttr(qty)} KL</span></td>
+                            <td class="text-center"><span class="badge-common ${statusClass}">${escapeAttr(statusRaw)}</span></td>
                             <td>
                                 <input type="text" id="telp_cust_${index}" class="form-control form-control-sm form-control-custom" 
                                        placeholder="Cari Customer..." list="list_cust">
                             </td>
                             <td class="text-center">
-                                <button id="btn_wa_${index}" onclick="kirimWA('${idRow}', '${nopol}', '${namaPertama}', '${tujuan}', '${qty}', ${index})" class="btn-wa">
+                                <button id="btn_wa_${index}" onclick="kirimWA('${escapeJsArg(idRow)}', '${escapeJsArg(noPoClean)}', '${escapeJsArg(tglIso)}', '${escapeJsArg(nopol)}', '${escapeJsArg(namaPertama)}', '${escapeJsArg(tujuan)}', '${escapeJsArg(qty)}', '${escapeJsArg(tglTampil)}', ${index})" class="btn-wa">
                                     <i class="fab fa-whatsapp me-1"></i> KIRIM
                                 </button>
                             </td>
@@ -312,12 +358,12 @@
             } catch (err) {
                 loading.style.display = 'none';
                 tbody.innerHTML = `<tr><td colspan="8" class="text-center text-danger p-4">
-                    <i class="fas fa-exclamation-triangle mb-2"></i><br>Error: ${err.message}
+                    <i class="fas fa-exclamation-triangle mb-2"></i><br>Error: ${escapeAttr(err.message)}
                 </td></tr>`;
             }
         }
 
-        async function kirimWA(idRow, nopol, sopir, tujuan, qty, index) {
+        async function kirimWA(idRow, noPo, tglIso, nopol, sopir, tujuan, qty, tglTrip, index) {
             const telpCust = document.getElementById(`telp_cust_${index}`).value;
             const transportir = document.getElementById(`trans_${index}`).value;
             const telpSopirBaru = document.getElementById(`sopir_telp_${index}`).value;
@@ -332,17 +378,32 @@
             let num = telpCust.replace(/[^0-9]/g, '');
             if (num.startsWith('0')) num = '62' + num.slice(1);
 
-            const cleanNopol = nopol.replace(/\s+/g, '').toUpperCase();
-            
-            // MENGGUNAKAN LINK SMART PROXY TRACKING
-            const smartTrackLink = `${BASE_TRACKING_URL}?nopol=${encodeURIComponent(cleanNopol)}`;
+            const cleanNopol = String(nopol || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+            const cleanId = String(idRow ?? '').trim();
+            const cleanPo = cleanPoCustomer(noPo);
+            const cleanTgl = normalizeIsoDate(tglIso || tglTrip);
 
-            let bagianTracking = `Berikut adalah link live tracking khusus untuk memantau unit ${nopol}:\n${smartTrackLink}\n\n*Catatan: Link otomatis terblokir/kedaluwarsa saat unit tiba di tujuan (DELIVERED).*`;
+            // Menyusun parameter link agar tetap akurat selama status PROSES meski ID berubah
+            const params = new URLSearchParams();
+            if (cleanPo) params.set('po', cleanPo);
+            if (cleanTgl) params.set('tgl', cleanTgl);
+            if (cleanNopol) params.set('nopol', cleanNopol);
+            if (tujuan && tujuan !== '-') params.set('tujuan', String(tujuan).trim());
+            if (qty !== undefined && qty !== null && String(qty).trim() !== '') params.set('qty', String(qty).trim());
+            if (cleanId) params.set('id', cleanId);
+
+            const queryStr = params.toString();
+            const smartTrackLink = queryStr
+                ? `${BASE_TRACKING_URL}?${queryStr}`
+                : `${BASE_TRACKING_URL}?nopol=${encodeURIComponent(cleanNopol)}`;
+
+            const bagianTracking = `Berikut adalah link live tracking khusus untuk memantau unit ${nopol}:\n${smartTrackLink}\n\n*Catatan: Link otomatis terblokir saat unit tiba di tujuan (DELIVERED).*`;
 
             const teks = `Dengan hormat,
 Kami Konfirmasikan Pengiriman BBM hari ini status Dalam Perjalanan, dengan data Unit Sebagai Berikut:
 
-Tanggal: ${getTanggalSekarang()}
+Tanggal: ${tglTrip || getTanggalSekarang()}
+No. PO: ${cleanPo || '-'}
 Unit: ${nopol}
 Transportir: ${transportir}
 Sopir: ${sopir}
@@ -357,7 +418,7 @@ Atas Perhatian dan Kerja Samanya, Kami Ucapkan Terima Kasih.
 
 Regards,
 Operasional`;
-            
+
             btn.classList.add('sent');
             btn.innerHTML = '<i class="fas fa-check"></i> SENT';
             window.open(`https://api.whatsapp.com/send?phone=${num}&text=${encodeURIComponent(teks)}`, '_blank');
