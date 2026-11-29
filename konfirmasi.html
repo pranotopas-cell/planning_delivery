@@ -279,12 +279,6 @@
         </div>
     </div>
 
-    <datalist id="list_transportir">
-        <option value="PT.GERBANG PERKASA PRATAMA">
-        <option value="PT.INVESTAMA KALIMANTAN ENERGI">
-        <option value="PT.INDO DHARMA ENERGI">
-    </datalist>
-
     <datalist id="list_cust">
         <option value="082154201859">PAN - DODIK HARIANTO</option>
         <option value="082255430046">PAN - BUNGA SIHOMBING</option>
@@ -605,7 +599,6 @@
                     const qty = row.jumlah_keluar || row.jumlah_masuk || row.qty || '0';
                     const statusRaw = (row.status || row.Status || 'PROSES').toUpperCase();
                     const statusClass = 'badge-proses';
-                    const transportir = row.transportir || row.nama_transportir || row.supplier || '';
 
                     html += `
                         <tr>
@@ -616,8 +609,12 @@
                                 </div>
                             </td>
                             <td>
-                                <input type="text" id="trans_${index}" class="form-control form-control-sm form-control-custom" 
-                                       value="${escapeHtml(transportir)}" list="list_transportir">
+                                <select id="trans_${index}" class="form-select form-select-sm form-control-custom">
+                                    <option value="" selected>-- Pilih Transportir --</option>
+                                    <option value="PT.GERBANG PERKASA PRATAMA">PT.GERBANG PERKASA PRATAMA</option>
+                                    <option value="PT.INVESTAMA KALIMANTAN ENERGI">PT.INVESTAMA KALIMANTAN ENERGI</option>
+                                    <option value="PT.INDO DHARMA ENERGI">PT.INDO DHARMA ENERGI</option>
+                                </select>
                             </td>
                             <td>
                                 <span class="sopir-name text-nowrap">${escapeHtml(namaMentah)}</span>
