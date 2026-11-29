@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CONFIRMATION HUB - CARTRACK LIVE</title>
+    <title>CONFIRMATION HUB & LIVE TRACKING - CARTRACK LIVE</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Montserrat:wght@700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Montserrat:wght@700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     
@@ -16,6 +16,8 @@
             --wa-danger: #dc3545;
             --accent-blue: #0d6efd;
             --bg-light: #f8f9fa;
+            --track-bg-dark: #0f172a;
+            --track-card-border: #334155;
         }
 
         body, html { 
@@ -26,7 +28,8 @@
             overflow-x: hidden;
         }
 
-        #main-app { display: block; background-color: var(--bg-light); min-height: 100vh; }
+        /* ================= MODE CONFIRMATION HUB ================= */
+        #main-app { display: none; background-color: var(--bg-light); min-height: 100vh; }
 
         .navbar-custom {
             background-color: var(--primary-dark);
@@ -72,14 +75,152 @@
         
         .badge-proses { background: #e7f1ff; color: #0b5ed7; border: 1px solid #b6d4fe; border-radius: 6px; }
         .badge-common { font-size: 0.7rem; padding: 5px 10px; font-weight: 700; display: inline-block; }
+
+        /* ================= MODE LIVE TRACKING ================= */
+        #tracking-app {
+            display: none;
+            background-color: var(--track-bg-dark);
+            color: #f8fafc;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            min-height: 100vh;
+            width: 100%;
+            align-items: center;
+            justify-content: center;
+            padding: 20px 15px;
+        }
+
+        .card-corporate {
+            background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid var(--track-card-border);
+            border-radius: 24px;
+            padding: 32px 26px;
+            max-width: 480px;
+            width: 100%;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-corporate::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #2563eb, #d97706, #059669);
+        }
+
+        .brand-header {
+            letter-spacing: 2px;
+            font-size: 0.7rem;
+            color: #94a3b8;
+            font-weight: 800;
+        }
+
+        .title-main {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: #ffffff;
+        }
+
+        .icon-box-status {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 22px auto;
+            font-size: 2rem;
+        }
+
+        .icon-proses-track {
+            background: rgba(37, 99, 235, 0.15);
+            color: #60a5fa;
+            border: 2px solid rgba(59, 130, 246, 0.4);
+            animation: pulse-blue 2s infinite;
+        }
+
+        .icon-delivered {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border: 2px solid rgba(16, 185, 129, 0.4);
+        }
+
+        @keyframes pulse-blue {
+            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4); }
+            70% { box-shadow: 0 0 0 16px rgba(59, 130, 246, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
+
+        .badge-status {
+            display: inline-block;
+            padding: 7px 18px;
+            border-radius: 50px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-proses-track { background: rgba(37, 99, 235, 0.2); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4); }
+        .badge-delivered { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+
+        .info-container {
+            background: rgba(15, 23, 42, 0.7);
+            border-radius: 18px;
+            padding: 18px;
+            border: 1px solid #334155;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 9px 0;
+            border-bottom: 1px dashed #334155;
+            font-size: 0.85rem;
+        }
+
+        .info-item:last-child { border-bottom: none; }
+
+        .info-label { color: #94a3b8; font-weight: 600; }
+        .info-value { color: #f8fafc; font-weight: 700; text-align: right; }
+
+        .notice-maintenance {
+            background: rgba(217, 119, 6, 0.12);
+            border: 1px solid rgba(217, 119, 6, 0.3);
+            border-radius: 14px;
+            padding: 12px 16px;
+            font-size: 0.75rem;
+            color: #fcd34d;
+            text-align: left;
+            line-height: 1.5;
+        }
+
+        .error-debug-box {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(248, 113, 113, 0.35);
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 14px;
+            text-align: left;
+            font-size: 0.75rem;
+            color: #fca5a5;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 220px;
+            overflow-y: auto;
+        }
     </style>
 </head>
 <body>
 
+    <!-- ==================== TAMPILAN CONFIRMATION HUB ==================== -->
     <div id="main-app">
         <nav class="navbar navbar-custom">
             <div class="container-fluid">
-                <span class="navbar-brand"><i class="fas fa-truck-loading me-2"></i> CONFIRMATION HUB</span>
+                <span class="navbar-brand" onclick="ambilData()"><i class="fas fa-truck-loading me-2"></i> CONFIRMATION HUB</span>
                 <div class="d-flex gap-2">
                     <button class="btn btn-outline-light btn-sm" onclick="ambilData()">
                         <i class="fas fa-sync-alt"></i> Refresh
@@ -92,7 +233,7 @@
             <div class="d-flex justify-content-between align-items-end mb-3">
                 <div>
                     <h4 class="fw-bold m-0 text-dark">KONFIRMASI PENGIRIMAN BBM & LIVE TRACKING</h4>
-                    <p class="text-muted small mb-0">Real-time status monitoring (Hanya unit status PROSES)</p>
+                    <p class="text-muted small mb-0">Real-time status monitoring & kirim link tracking via WhatsApp</p>
                 </div>
                 <div class="text-end d-none d-md-block">
                     <span class="badge bg-light text-dark border p-2" id="date-display"></span>
@@ -114,9 +255,7 @@
                                 <th class="text-center">Action</th>
                             </tr>
                         </thead>
-                        <tbody id="tabel-supabase">
-                            <!-- Data dimuat dinamis via script -->
-                        </tbody>
+                        <tbody id="tabel-supabase"></tbody>
                     </table>
                 </div>
                 <div id="loading-state" class="text-center p-5">
@@ -125,6 +264,17 @@
                     </div>
                     <p class="text-muted mt-2 small">Mengambil data dari server...</p>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TAMPILAN LIVE TRACKING ==================== -->
+    <div id="tracking-app">
+        <div class="card-corporate text-center" id="status-card">
+            <div class="py-4">
+                <i class="fas fa-circle-notch fa-spin text-primary fs-2 mb-3"></i>
+                <h6 class="fw-bold text-white mb-1">Verifikasi Tracking Operational...</h6>
+                <p class="text-muted small mb-0">Menghubungkan ke sistem database holding...</p>
             </div>
         </div>
     </div>
@@ -211,10 +361,17 @@
         const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im50YWVjdHBoZ29lbG1oenJrYXRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI1NzExNDYsImV4cCI6MjA4ODE0NzE0Nn0.-8E98wpkzHBARRhW6PKhBtf2XKhWFjq7idAzw9jlcKg';
         const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         const NAMA_TABEL = 'data_pengiriman';
-        const HUB_COLUMNS = 'id, no_po_customer, sopir, nopol, tanggal, delivery_to, jumlah_keluar, status';
 
-        // URL halaman tracking
-        const BASE_TRACKING_URL = window.location.origin + "/track.html";
+        // Base URL halaman ini sendiri (otomatis ikut domain & path file saat ini)
+        const BASE_TRACKING_URL = window.location.origin + window.location.pathname;
+
+        const listUnitHino = ["KH8942GN", "KH8943GN", "KH8141GM"];
+
+        const databaseLinkCartrack = {
+            "KH8068GR": "https://fleetweb-id.cartrack.com/share?account=101080&token=6EOPL5JGZ1qcAQKqsSyYQQa4YiZsIJctbdtlGs14Sfopm0Wtzlg&client=2af9969c-320f-44b3-95ad-7e4e892ac8e5",
+            "KH8734GH": "https://fleetweb-id.cartrack.com/share?account=101080&token=D9Y25gxnx6aaOA54KwWcUGvKQXunaNEFymoK9Jfgni8jybQNQzx&client=2af9969c-320f-44b3-95ad-7e4e892ac8e5",
+            "L9761UJ": "https://fleetweb-id.cartrack.com/share?account=101080&token=QdIuPqtUu2ZNIweZfjxlB49GfseyEQX60IvWD4Bn4PbLjBbHXWu&client=2af9969c-320f-44b3-95ad-7e4e892ac8e5"
+        };
 
         const databaseSopir = {
             "ALFIN PURNAWAN": "082253835106",
@@ -226,8 +383,22 @@
         };
 
         window.onload = function() {
-            document.getElementById('date-display').innerText = getTanggalSekarang();
-            ambilData();
+            const urlParams = new URLSearchParams(window.location.search);
+            const hasTrackingParam = Boolean(
+                (urlParams.get('nopol') || '').trim() ||
+                (urlParams.get('tujuan') || '').trim()
+            );
+
+            if (hasTrackingParam) {
+                document.getElementById('main-app').style.display = 'none';
+                document.getElementById('tracking-app').style.display = 'flex';
+                jalankanLiveTracking(urlParams);
+            } else {
+                document.getElementById('tracking-app').style.display = 'none';
+                document.getElementById('main-app').style.display = 'block';
+                document.getElementById('date-display').innerText = getTanggalSekarang();
+                ambilData();
+            }
         };
 
         function getTanggalSekarang() {
@@ -254,6 +425,19 @@
             return `${y}-${m}-${d}`;
         }
 
+        function normalizeText(value) {
+            return String(value ?? '')
+                .trim()
+                .toUpperCase()
+                .replace(/\s+/g, ' ');
+        }
+
+        function normalizeNopol(value) {
+            return String(value ?? '')
+                .replace(/[^a-zA-Z0-9]/g, '')
+                .toUpperCase();
+        }
+
         function cleanPoCustomer(rawPo) {
             const val = String(rawPo ?? '').trim();
             const upper = val.toUpperCase();
@@ -261,7 +445,7 @@
             return val;
         }
 
-        function escapeAttr(val) {
+        function escapeHtml(val) {
             return String(val ?? '')
                 .replace(/&/g, '&amp;')
                 .replace(/"/g, '&quot;')
@@ -276,6 +460,108 @@
                 .replace(/'/g, "\\'");
         }
 
+        function isSafeCartrackUrl(url) {
+            try {
+                const parsed = new URL(url);
+                return parsed.protocol === 'https:' && parsed.hostname.endsWith('cartrack.com');
+            } catch {
+                return false;
+            }
+        }
+
+        function getRowDateStr(item) {
+            const rawDate = item.tanggal || item.Tanggal || item.tgl_pengiriman || item.created_at || '';
+            return rawDate ? String(rawDate).substring(0, 10) : '';
+        }
+
+        function getRowTujuan(item) {
+            return normalizeText(item.delivery_to || item.Tujuan || item.tujuan || item.lokasi || '');
+        }
+
+        function getTimestamp(item) {
+            const raw = item.created_at || item.updated_at || item.tanggal || item.Tanggal || item.tgl_pengiriman || '';
+            const ts = Date.parse(raw);
+            return Number.isNaN(ts) ? Number(item.id || 0) : ts;
+        }
+
+        function isDeliveredRow(item) {
+            const st = normalizeText(item.status || item.Status || '');
+            return st.includes('DELIVERED') || st.includes('DONE') || st.includes('SAMPAI') || st.includes('SELESAI');
+        }
+
+        function isProsesRow(item) {
+            const st = normalizeText(item.status || item.Status || '');
+            return st.includes('PROSES') || st.includes('PROSE') || st.includes('TRANSIT');
+        }
+
+        function matchesTujuanFleksibel(item, tujuanParam) {
+            if (!tujuanParam) return true;
+            const dbTujuan = getRowTujuan(item);
+            if (!dbTujuan) return false;
+            return dbTujuan === tujuanParam || dbTujuan.includes(tujuanParam) || tujuanParam.includes(dbTujuan);
+        }
+
+        function formatSupabaseErrorDetail(err) {
+            if (!err) return 'Detail error tidak tersedia.';
+
+            const lines = [];
+            if (err.message) lines.push(`Message: ${err.message}`);
+            if (err.code) lines.push(`Code: ${err.code}`);
+            if (err.details) lines.push(`Details: ${err.details}`);
+            if (err.hint) lines.push(`Hint: ${err.hint}`);
+            if (err.status || err.statusCode) lines.push(`HTTP Status: ${err.status || err.statusCode}`);
+
+            try {
+                const serialized = JSON.stringify(err, Object.getOwnPropertyNames(err), 2);
+                if (serialized && serialized !== '{}') {
+                    lines.push(`\nRaw Error:\n${serialized}`);
+                }
+            } catch {
+                // Abaikan jika gagal stringify
+            }
+
+            return lines.length > 0 ? lines.join('\n') : String(err);
+        }
+
+        function renderErrorState(card, iconClass, title, message, detailText = '') {
+            const detailHtml = detailText
+                ? `<div class="error-debug-box">${escapeHtml(detailText)}</div>`
+                : '';
+
+            card.innerHTML = `
+                <div class="py-3">
+                    <i class="fas ${escapeHtml(iconClass)} fs-1 mb-3"></i>
+                    <h5 class="fw-bold">${escapeHtml(title)}</h5>
+                    <p class="text-muted small mb-0">${escapeHtml(message)}</p>
+                    ${detailHtml}
+                </div>
+            `;
+        }
+
+        async function fetchRecentShipments() {
+            const orderedRes = await _supabase
+                .from(NAMA_TABEL)
+                .select('*')
+                .order('id', { ascending: false })
+                .limit(300);
+
+            if (!orderedRes.error) {
+                return orderedRes.data || [];
+            }
+
+            const fallbackRes = await _supabase
+                .from(NAMA_TABEL)
+                .select('*')
+                .limit(300);
+
+            if (fallbackRes.error) {
+                throw fallbackRes.error;
+            }
+
+            return (fallbackRes.data || []).sort((a, b) => getTimestamp(b) - getTimestamp(a));
+        }
+
+        // ================= FUNGSI CONFIRMATION HUB =================
         async function ambilData() {
             const tbody = document.getElementById('tabel-supabase');
             const loading = document.getElementById('loading-state');
@@ -286,62 +572,63 @@
             loading.style.display = 'block';
 
             try {
-                const { data, error } = await _supabase
-                    .from(NAMA_TABEL)
-                    .select(HUB_COLUMNS)
-                    .ilike('status', '%PROSES%')
-                    .order('id', { ascending: false })
-                    .limit(100);
-
+                const allRows = await fetchRecentShipments();
                 loading.style.display = 'none';
 
-                if (error) throw error;
+                const hasStatusColumn = allRows.some(row => row.status !== undefined || row.Status !== undefined);
 
-                if (!data || data.length === 0) {
+                const filteredRows = hasStatusColumn
+                    ? allRows.filter(row => {
+                        const st = normalizeText(row.status || row.Status || '');
+                        return isProsesRow(row) || !st;
+                    })
+                    : allRows;
+
+                if (filteredRows.length === 0) {
                     tbody.innerHTML = `<tr><td colspan="8" class="text-center p-5 text-muted">TIDAK ADA UNIT DALAM STATUS PROSES PENGIRIMAN</td></tr>`;
                     return;
                 }
 
                 let html = '';
-                data.forEach((row, index) => {
-                    const noPoClean = cleanPoCustomer(row.no_po_customer);
+                filteredRows.forEach((row, index) => {
+                    const noPoClean = cleanPoCustomer(row.no_po_customer || row.no_po);
                     const namaMentah = (row.sopir || row.Sopir || row.driver || '').toUpperCase();
                     const namaPertama = namaMentah.split(/[,/]/)[0].trim();
                     const namaDepan = namaPertama.split(' ')[0];
                     const telpSopir = databaseSopir[namaPertama] || databaseSopir[namaDepan] || '';
 
-                    const nopol = row.nopol || row.Nopol || row.unit || '-';
+                    const nopol = row.nopol || row.Nopol || row.unit || row.no_polisi || '-';
                     const rawTgl = row.tanggal || row.Tanggal || row.tgl_pengiriman || '';
                     const tglIso = normalizeIsoDate(rawTgl);
                     const tglTampil = formatTanggalRow(rawTgl);
-                    const tujuan = row.delivery_to || row.Tujuan || row.lokasi || '-';
-                    const qty = row.jumlah_keluar || row.qty || '0';
-                    const statusRaw = (row.status || 'PROSES').toUpperCase();
+                    const tujuan = row.delivery_to || row.Tujuan || row.tujuan || row.lokasi || '-';
+                    const qty = row.jumlah_keluar || row.jumlah_masuk || row.qty || '0';
+                    const statusRaw = (row.status || row.Status || 'PROSES').toUpperCase();
                     const statusClass = 'badge-proses';
-                    const transportir = row.transportir || row.nama_transportir || row.vendor || '';
+                    const transportir = row.transportir || row.nama_transportir || row.supplier || '';
 
                     html += `
                         <tr>
                             <td>
                                 <div class="nopol-container">
-                                    <div class="fw-bold text-dark text-nowrap">${escapeAttr(nopol)}</div>
-                                    <div class="text-muted" style="font-size:10px">${escapeAttr(tglTampil)}</div>
+                                    <div class="fw-bold text-dark text-nowrap">${escapeHtml(nopol)}</div>
+                                    <div class="text-muted" style="font-size:10px">${escapeHtml(tglTampil)}</div>
                                 </div>
                             </td>
                             <td>
                                 <input type="text" id="trans_${index}" class="form-control form-control-sm form-control-custom" 
-                                       value="${escapeAttr(transportir)}" list="list_transportir">
+                                       value="${escapeHtml(transportir)}" list="list_transportir">
                             </td>
                             <td>
-                                <span class="sopir-name text-nowrap">${escapeAttr(namaMentah)}</span>
+                                <span class="sopir-name text-nowrap">${escapeHtml(namaMentah)}</span>
                                 <div class="d-flex align-items-center mt-1">
                                     <i class="fas fa-phone-alt me-1" style="font-size:10px; color:#aaa;"></i>
-                                    <input type="text" id="sopir_telp_${index}" class="telp-input" value="${escapeAttr(telpSopir)}" placeholder="No Telp...">
+                                    <input type="text" id="sopir_telp_${index}" class="telp-input" value="${escapeHtml(telpSopir)}" placeholder="No Telp...">
                                 </div>
                             </td>
-                            <td class="text-center"><span class="fw-bold small text-dark">${escapeAttr(tujuan)}</span></td>
-                            <td class="text-center"><span class="badge bg-light text-dark border border-secondary">${escapeAttr(qty)} KL</span></td>
-                            <td class="text-center"><span class="badge-common ${statusClass}">${escapeAttr(statusRaw)}</span></td>
+                            <td class="text-center"><span class="fw-bold small text-dark">${escapeHtml(tujuan)}</span></td>
+                            <td class="text-center"><span class="badge bg-light text-dark border border-secondary">${escapeHtml(qty)} KL</span></td>
+                            <td class="text-center"><span class="badge-common ${statusClass}">${escapeHtml(statusRaw)}</span></td>
                             <td>
                                 <input type="text" id="telp_cust_${index}" class="form-control form-control-sm form-control-custom" 
                                        placeholder="Cari Customer..." list="list_cust">
@@ -359,7 +646,7 @@
             } catch (err) {
                 loading.style.display = 'none';
                 tbody.innerHTML = `<tr><td colspan="8" class="text-center text-danger p-4">
-                    <i class="fas fa-exclamation-triangle mb-2"></i><br>Error: ${escapeAttr(err.message)}
+                    <i class="fas fa-exclamation-triangle mb-2"></i><br>Error: ${escapeHtml(formatSupabaseErrorDetail(err))}
                 </td></tr>`;
             }
         }
@@ -379,23 +666,18 @@
             let num = telpCust.replace(/[^0-9]/g, '');
             if (num.startsWith('0')) num = '62' + num.slice(1);
 
-            const cleanNopol = String(nopol || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-            const cleanPo = cleanPoCustomer(noPo);
-            const cleanTgl = normalizeIsoDate(tglIso || tglTrip);
+            const cleanNopol = normalizeNopol(nopol);
             const cleanTujuan = tujuan && tujuan !== '-' ? String(tujuan).trim().replace(/\s+/g, ' ') : '';
-            const cleanQty = qty !== undefined && qty !== null && String(qty).trim() !== '' ? String(qty).trim() : '';
 
+            // Parameter utama tetap nopol dan tujuan
             const params = new URLSearchParams();
-            if (cleanTgl) params.set('tgl', cleanTgl);
             if (cleanNopol) params.set('nopol', cleanNopol);
             if (cleanTujuan) params.set('tujuan', cleanTujuan);
-            if (cleanQty) params.set('qty', cleanQty);
-            if (cleanPo) params.set('po', cleanPo);
 
             const queryStr = params.toString();
             const smartTrackLink = queryStr
                 ? `${BASE_TRACKING_URL}?${queryStr}`
-                : `${BASE_TRACKING_URL}?nopol=${encodeURIComponent(cleanNopol)}`;
+                : BASE_TRACKING_URL;
 
             const bagianTracking = `Berikut adalah link live tracking khusus untuk memantau unit ${nopol}:\n${smartTrackLink}\n\n*Catatan: Link otomatis terblokir saat unit tiba di tujuan (DELIVERED).*`;
 
@@ -403,7 +685,7 @@
 Kami Konfirmasikan Pengiriman BBM hari ini status Dalam Perjalanan, dengan data Unit Sebagai Berikut:
 
 Tanggal: ${tglTrip || getTanggalSekarang()}
-No. PO: ${cleanPo || '-'}
+No. PO: ${noPo || '-'}
 Unit: ${nopol}
 Transportir: ${transportir}
 Sopir: ${sopir}
@@ -422,6 +704,166 @@ Operasional`;
             btn.classList.add('sent');
             btn.innerHTML = '<i class="fas fa-check"></i> SENT';
             window.open(`https://api.whatsapp.com/send?phone=${num}&text=${encodeURIComponent(teks)}`, '_blank');
+        }
+
+        // ================= FUNGSI LIVE TRACKING =================
+        async function jalankanLiveTracking(urlParams) {
+            const nopolRaw = urlParams.get('nopol') || '';
+            const nopolClean = normalizeNopol(nopolRaw);
+            const tujuanParam = normalizeText(urlParams.get('tujuan') || '');
+            const tglParam = (urlParams.get('tgl') || '').trim().substring(0, 10);
+            const qtyParam = (urlParams.get('qty') || '').trim();
+            const card = document.getElementById('status-card');
+
+            if (!nopolClean && !tujuanParam) {
+                renderErrorState(
+                    card,
+                    'fa-exclamation-triangle text-danger',
+                    'Link Tidak Valid',
+                    'Parameter nopol dan tujuan tidak ditemukan pada tautan.'
+                );
+                return;
+            }
+
+            try {
+                const allRows = await fetchRecentShipments();
+
+                const matchedRows = allRows
+                    .filter(item => {
+                        const dbNopol = normalizeNopol(item.nopol || item.Nopol || item.unit || item.no_polisi || '');
+                        const okNopol = !nopolClean || dbNopol === nopolClean;
+                        const okTujuan = !tujuanParam || matchesTujuanFleksibel(item, tujuanParam);
+                        return okNopol && okTujuan;
+                    })
+                    .sort((a, b) => getTimestamp(b) - getTimestamp(a));
+
+                if (matchedRows.length === 0) {
+                    renderErrorState(
+                        card,
+                        'fa-search text-warning',
+                        'Pengiriman Tidak Ditemukan',
+                        `Tidak ada data pengiriman untuk unit ${nopolRaw || '-'} dengan tujuan ${tujuanParam || '-'}.`
+                    );
+                    return;
+                }
+
+                const sameTgl = tglParam
+                    ? matchedRows.filter(item => getRowDateStr(item) === tglParam)
+                    : [];
+
+                const activeData =
+                    sameTgl.find(item => isProsesRow(item)) ||
+                    sameTgl[0] ||
+                    matchedRows.find(item => isProsesRow(item)) ||
+                    matchedRows[0];
+
+                const delivered = isDeliveredRow(activeData);
+                const resolvedNopol = normalizeNopol(activeData.nopol || activeData.Nopol || activeData.unit || activeData.no_polisi || nopolRaw);
+                const isHinoUnit = listUnitHino.includes(resolvedNopol);
+
+                if (delivered) {
+                    card.innerHTML = `
+                        <div class="brand-header text-uppercase mb-1">
+                            <i class="fas fa-shield-halved text-success me-1"></i> HOLDING GROUP LOGISTICS
+                        </div>
+                        <div class="title-main mb-3">Live Status Pengiriman BBM</div>
+                        
+                        <div class="icon-box-status icon-delivered">
+                            <i class="fas fa-check"></i>
+                        </div>
+
+                        <div class="mb-4">
+                            <span class="badge-status badge-delivered">PENGIRIMAN SELESAI / DELIVERED</span>
+                        </div>
+
+                        <div class="notice-maintenance text-start">
+                            <i class="fas fa-lock text-warning me-1"></i> 
+                            <strong>Pemberitahuan:</strong> BBM telah diterima di lokasi tujuan. Tautan status ini otomatis dinonaktifkan demi keamanan operasional.
+                        </div>
+                    `;
+                } else {
+                    const nopolUnit = escapeHtml(activeData.nopol || activeData.Nopol || activeData.unit || activeData.no_polisi || nopolRaw || '-');
+                    const driverMentah = escapeHtml(normalizeText(activeData.sopir || activeData.Sopir || activeData.driver || '-'));
+                    const transportir = escapeHtml(activeData.transportir || activeData.nama_transportir || activeData.supplier || 'PT. INDO DHARMA ENERGI');
+                    const qtyVal = escapeHtml(activeData.jumlah_keluar || activeData.jumlah_masuk || activeData.qty || qtyParam || '0');
+                    const tujuanVal = escapeHtml(activeData.delivery_to || activeData.Tujuan || activeData.tujuan || activeData.lokasi || tujuanParam || '-');
+                    const tglTrip = escapeHtml(activeData.tanggal || activeData.Tanggal || activeData.tgl_pengiriman || '-');
+                    const statusLabel = escapeHtml(normalizeText(activeData.status || activeData.Status || 'IN TRANSIT / PROSES'));
+
+                    const cartrackUrl = databaseLinkCartrack[resolvedNopol];
+                    if (!isHinoUnit && cartrackUrl && isSafeCartrackUrl(cartrackUrl)) {
+                        card.innerHTML = `
+                            <div class="icon-box-status icon-proses-track">
+                                <i class="fas fa-truck-fast"></i>
+                            </div>
+                            <h5 class="fw-bold">Mengarahkan ke Live Map...</h5>
+                            <p class="text-muted small mb-0">Menghubungkan ke server Cartrack GPS...</p>
+                        `;
+                        setTimeout(() => {
+                            window.location.href = cartrackUrl;
+                        }, 800);
+                        return;
+                    }
+
+                    card.innerHTML = `
+                        <div class="brand-header text-uppercase mb-1">
+                            <i class="fas fa-shield-halved text-primary me-1"></i> HOLDING GROUP LOGISTICS
+                        </div>
+                        <div class="title-main mb-3">Live Status Pengiriman BBM</div>
+                        
+                        <div class="icon-box-status icon-proses-track">
+                            <i class="fas fa-truck-fast"></i>
+                        </div>
+
+                        <div class="mb-3">
+                            <span class="badge-status badge-proses-track">STATUS: ${statusLabel}</span>
+                            <div class="text-muted small mt-1" style="font-size: 0.75rem;">(Pengiriman Dalam Perjalanan)</div>
+                        </div>
+
+                        <div class="info-container mb-3 text-start">
+                            <div class="info-item">
+                                <span class="info-label"><i class="fas fa-calendar-day me-1"></i> Tanggal Trip</span>
+                                <span class="info-value">${tglTrip}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label"><i class="fas fa-truck me-1"></i> Nomor Unit</span>
+                                <span class="info-value">${nopolUnit}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label"><i class="fas fa-user-tie me-1"></i> Driver</span>
+                                <span class="info-value">${driverMentah}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label"><i class="fas fa-building me-1"></i> Transportir</span>
+                                <span class="info-value text-truncate ms-2" style="max-width: 200px;">${transportir}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label"><i class="fas fa-gas-pump me-1"></i> Qty BBM</span>
+                                <span class="info-value text-primary">${qtyVal} KL</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label"><i class="fas fa-map-marker-alt me-1"></i> Tujuan</span>
+                                <span class="info-value">${tujuanVal}</span>
+                            </div>
+                        </div>
+
+                        <div class="notice-maintenance">
+                            <i class="fas fa-wrench me-1"></i> 
+                            <strong>Pemberitahuan Teknis:</strong> Mohon maaf, tautan live map saat ini masih terkendala teknis (server telematika GPS sedang maintenance). Monitoring lokasi tetap terpantau aktif oleh tim operasional pusat.
+                        </div>
+                    `;
+                }
+
+            } catch (err) {
+                console.error('Detail error live tracking:', err);
+                renderErrorState(
+                    card,
+                    'fa-exclamation-circle text-danger',
+                    'Terjadi Kesalahan Server',
+                    'Gagal memuat data pengiriman dari Supabase.',
+                    formatSupabaseErrorDetail(err)
+                );
+            }
         }
     </script>
 </body>
