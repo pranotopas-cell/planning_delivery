@@ -334,19 +334,19 @@
             </div>
         </div>
 
-        <div class="w-full overflow-hidden rounded border border-slate-300">
+        <div class="w-full overflow-x-auto rounded border border-slate-300">
             <table class="w-full text-[9px] text-left custom-table" id="tabel-km-perjalanan">
                 <thead class="bg-slate-200 text-slate-900 font-bold border-b border-slate-400 text-[8px] uppercase">
                     <tr>
-                        <th class="px-1.5 py-1 text-center border-r border-slate-300 w-[7%] uppercase">TANGGAL</th>
-                        <th class="px-1.5 py-1 text-center border-r border-slate-300 w-[9%] uppercase">NOPOL</th>
-                        <th class="px-1.5 py-1 text-center border-r border-slate-300 w-[16%] uppercase">TUJUAN</th>
-                        <th class="px-1.5 py-1 text-center border-r border-slate-300 w-[12%] uppercase">LOKASI</th>
-                        <th class="px-1.5 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[10.5%] uppercase">KM AWAL ( PULL )</th>
-                        <th class="px-1.5 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[11.5%] uppercase">KM PENGISIAN</th>
-                        <th class="px-1.5 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[11.5%] uppercase">KM BONGKAR( LOKASI)</th>
-                        <th class="px-1.5 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[10.5%] uppercase">KM AKHIR ( PULL)</th>
-                        <th class="px-1.5 py-1 text-center bg-slate-300/70 w-[11.5%] uppercase">TOTAL PERJALANAN</th>
+                        <th class="px-1 py-1 text-center border-r border-slate-300 w-[6.5%] uppercase">TANGGAL</th>
+                        <th class="px-1 py-1 text-center border-r border-slate-300 w-[8.5%] uppercase">NOPOL</th>
+                        <th class="px-1 py-1 text-center border-r border-slate-300 w-[14.5%] uppercase">TUJUAN</th>
+                        <th class="px-1 py-1 text-center border-r border-slate-300 w-[12.5%] uppercase">LOKASI</th>
+                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[9.5%] uppercase">KM AWAL ( PULL )</th>
+                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[12.5%] uppercase">KM PENGISIAN</th>
+                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[12.5%] uppercase">KM BONGKAR( LOKASI)</th>
+                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[9.5%] uppercase">KM AKHIR ( PULL)</th>
+                        <th class="px-1 py-1 text-center bg-slate-300/70 w-[14%] uppercase">TOTAL PERJALANAN</th>
                     </tr>
                 </thead>
                 <tbody id="km-perjalanan-body" class="divide-y divide-slate-200 bg-white font-medium text-[9px]">
@@ -1591,23 +1591,26 @@
             const npKey = cleanNopol(baris.nopol);
             const savedKm = getSavedKmRecord(dbId);
 
+            const savedAwalNum = parseKmNumber(savedKm.km_awal);
+            const savedAkhirNum = parseKmNumber(savedKm.km_akhir);
+
             let kmAwalVal = '';
             let isAutoAwal = false;
 
-            if (savedKm.km_awal !== undefined && savedKm.km_awal !== null && savedKm.km_awal !== '') {
-                kmAwalVal = parseKmNumber(savedKm.km_awal);
-            } else if (lastKmAkhirPerNopol[npKey] !== undefined && lastKmAkhirPerNopol[npKey] !== '') {
-                kmAwalVal = parseKmNumber(lastKmAkhirPerNopol[npKey]);
+            if (!isNaN(savedAwalNum) && savedAwalNum > 0) {
+                kmAwalVal = savedAwalNum;
+            } else if (lastKmAkhirPerNopol[npKey] && lastKmAkhirPerNopol[npKey] > 0) {
+                kmAwalVal = lastKmAkhirPerNopol[npKey];
                 isAutoAwal = true;
             }
 
             const kmPengisianVal = (savedKm.km_pengisian !== undefined && savedKm.km_pengisian !== null && savedKm.km_pengisian !== '') ? parseKmNumber(savedKm.km_pengisian) : '';
             const kmBongkarVal = (savedKm.km_bongkar !== undefined && savedKm.km_bongkar !== null && savedKm.km_bongkar !== '') ? parseKmNumber(savedKm.km_bongkar) : '';
-            const kmAkhirVal = (savedKm.km_akhir !== undefined && savedKm.km_akhir !== null && savedKm.km_akhir !== '') ? parseKmNumber(savedKm.km_akhir) : '';
+            const kmAkhirVal = (!isNaN(savedAkhirNum) && savedAkhirNum > 0) ? savedAkhirNum : '';
 
             // Simpan KM Akhir baris ini sebagai kandidat KM Awal untuk tanggal berikutnya dengan nopol sama
-            if (kmAkhirVal !== '' && !isNaN(kmAkhirVal)) {
-                lastKmAkhirPerNopol[npKey] = kmAkhirVal;
+            if (!isNaN(savedAkhirNum) && savedAkhirNum > 0) {
+                lastKmAkhirPerNopol[npKey] = savedAkhirNum;
             }
 
             const hasAwal = kmAwalVal !== '' && !isNaN(kmAwalVal);
@@ -1635,39 +1638,39 @@
             tr.dataset.lokasi = baris.lokasi || '';
 
             tr.innerHTML = `
-                <td class="px-1.5 py-0.5 text-center border-r border-slate-200 font-mono text-[9.5px]">${formatDate(baris.tanggal)}</td>
-                <td class="px-1.5 py-0.5 text-center border-r border-slate-200 font-mono font-bold text-slate-800 text-[9.5px]">${baris.nopol}</td>
+                <td class="px-1 py-0.5 text-center border-r border-slate-200 font-mono tabular-nums text-[9px]">${formatDate(baris.tanggal)}</td>
+                <td class="px-1 py-0.5 text-center border-r border-slate-200 font-mono font-bold text-slate-800 text-[9px]">${baris.nopol}</td>
                 <td class="px-1.5 py-0.5 border-r border-slate-200 font-semibold text-slate-900 truncate" title="${baris.tujuan || ''}">${baris.tujuan || '-'}</td>
                 <td class="px-1.5 py-0.5 border-r border-slate-200 font-medium text-slate-700 truncate" title="${baris.lokasi || ''}">${baris.lokasi || '-'}</td>
-                <td class="px-0.5 py-0.5 border-r border-slate-200 bg-sky-50/40">
+                <td class="px-1 py-0.5 border-r border-slate-200 bg-sky-50/40">
                     <input type="number" step="1" id="km-awal-${dbId}" value="${kmAwalVal}" placeholder="0"
-                        data-manual-edited="${savedKm.km_awal !== undefined && savedKm.km_awal !== null ? 'true' : 'false'}"
+                        data-manual-edited="${(!isAutoAwal && kmAwalVal > 0) ? 'true' : 'false'}"
                         oninput="onManualEditKmAwal(${dbId})"
-                        class="w-full px-1 text-right font-mono font-bold text-slate-900 bg-white border border-slate-200 rounded h-5 text-[10px] focus:outline-none focus:border-blue-500"
+                        class="w-full px-1.5 text-right font-mono tabular-nums font-bold text-slate-900 bg-white border border-slate-200 rounded h-5 text-[9.5px] focus:outline-none focus:border-blue-500"
                         title="${isAutoAwal ? 'Otomatis dari KM Akhir sebelumnya (bisa diedit)' : 'KM Awal (Pull)'}">
                 </td>
-                <td class="px-0.5 py-0.5 border-r border-slate-200 bg-slate-50/40">
-                    <div class="flex items-center gap-1">
+                <td class="px-1 py-0.5 border-r border-slate-200 bg-slate-50/40">
+                    <div class="flex items-center justify-between gap-1">
                         <input type="number" step="1" id="km-pengisian-${dbId}" value="${kmPengisianVal}" placeholder="0"
                             oninput="hitungTotalKmBaris(${dbId})"
-                            class="w-full px-1 text-right font-mono font-semibold text-slate-800 bg-white border border-slate-200 rounded h-5 text-[10px] focus:outline-none focus:border-blue-500">
-                        <span class="font-mono font-bold text-red-600 text-[9.5px] whitespace-nowrap shrink-0" id="km-diff-pengisian-${dbId}" title="KM Pengisian - KM Awal">/ ${formatKmTanpaKoma(jarakPengisian)} km</span>
+                            class="w-full min-w-0 px-1.5 text-right font-mono tabular-nums font-semibold text-slate-800 bg-white border border-slate-200 rounded h-5 text-[9.5px] focus:outline-none focus:border-blue-500">
+                        <span class="font-mono tabular-nums font-bold text-red-600 text-[8.5px] w-[52px] text-right whitespace-nowrap shrink-0" id="km-diff-pengisian-${dbId}" title="KM Pengisian - KM Awal">/ ${formatKmTanpaKoma(jarakPengisian)} km</span>
                     </div>
                 </td>
-                <td class="px-0.5 py-0.5 border-r border-slate-200 bg-slate-50/40">
-                    <div class="flex items-center gap-1">
+                <td class="px-1 py-0.5 border-r border-slate-200 bg-slate-50/40">
+                    <div class="flex items-center justify-between gap-1">
                         <input type="number" step="1" id="km-bongkar-${dbId}" value="${kmBongkarVal}" placeholder="0"
                             oninput="hitungTotalKmBaris(${dbId})"
-                            class="w-full px-1 text-right font-mono font-semibold text-slate-800 bg-white border border-slate-200 rounded h-5 text-[10px] focus:outline-none focus:border-blue-500">
-                        <span class="font-mono font-bold text-red-600 text-[9.5px] whitespace-nowrap shrink-0" id="km-diff-bongkar-${dbId}" title="KM Bongkar - KM Pengisian">/ ${formatKmTanpaKoma(jarakBongkar)} km</span>
+                            class="w-full min-w-0 px-1.5 text-right font-mono tabular-nums font-semibold text-slate-800 bg-white border border-slate-200 rounded h-5 text-[9.5px] focus:outline-none focus:border-blue-500">
+                        <span class="font-mono tabular-nums font-bold text-red-600 text-[8.5px] w-[52px] text-right whitespace-nowrap shrink-0" id="km-diff-bongkar-${dbId}" title="KM Bongkar - KM Pengisian">/ ${formatKmTanpaKoma(jarakBongkar)} km</span>
                     </div>
                 </td>
-                <td class="px-0.5 py-0.5 border-r border-slate-200 bg-sky-50/40">
+                <td class="px-1 py-0.5 border-r border-slate-200 bg-sky-50/40">
                     <input type="number" step="1" id="km-akhir-${dbId}" value="${kmAkhirVal}" placeholder="0"
                         oninput="onInputKmAkhir(${dbId})"
-                        class="w-full px-1 text-right font-mono font-bold text-slate-900 bg-white border border-slate-200 rounded h-5 text-[10px] focus:outline-none focus:border-blue-500">
+                        class="w-full px-1.5 text-right font-mono tabular-nums font-bold text-slate-900 bg-white border border-slate-200 rounded h-5 text-[9.5px] focus:outline-none focus:border-blue-500">
                 </td>
-                <td class="px-1.5 py-0.5 text-right font-mono font-bold text-red-600 bg-red-50/40 text-[10px]" id="km-total-${dbId}" data-value="${totalPerjalanan}">
+                <td class="px-1.5 py-0.5 text-right font-mono tabular-nums font-bold text-red-600 bg-red-50/40 text-[9.5px]" id="km-total-${dbId}" data-value="${totalPerjalanan}">
                     ${formatKmTanpaKoma(totalPerjalanan)} km
                 </td>
             `;
@@ -1951,9 +1954,13 @@ function sendToWhatsApp() {
             const nextAwalEl = document.getElementById(`km-awal-${nextDbId}`);
             const nextAkhirEl = document.getElementById(`km-akhir-${nextDbId}`);
 
-            if (nextAwalEl && nextAwalEl.dataset.manualEdited !== 'true') {
-                nextAwalEl.value = rollingKmAkhir;
-                hitungTotalKmBaris(nextDbId);
+            if (nextAwalEl) {
+                const valSaatIni = parseFloat(nextAwalEl.value) || 0;
+                if (nextAwalEl.dataset.manualEdited !== 'true' || valSaatIni === 0) {
+                    nextAwalEl.value = rollingKmAkhir;
+                    nextAwalEl.dataset.manualEdited = 'false';
+                    hitungTotalKmBaris(nextDbId);
+                }
             }
 
             if (nextAkhirEl && nextAkhirEl.value !== '') {
@@ -2038,7 +2045,7 @@ function sendToWhatsApp() {
         tfoot.innerHTML = `
             <tr>
                 <td colspan="8" class="px-1.5 py-1 text-right uppercase tracking-wider">TOTAL KM PERJALANAN:</td>
-                <td class="px-1.5 py-1 text-right font-mono font-bold text-red-600 bg-red-100/70 text-[10.5px]">${formatKmTanpaKoma(sumTotal)} km</td>
+                <td class="px-1.5 py-1 text-right font-mono tabular-nums font-bold text-red-600 bg-red-100/70 text-[10px]">${formatKmTanpaKoma(sumTotal)} km</td>
             </tr>
         `;
     }
