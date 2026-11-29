@@ -136,6 +136,7 @@
     </datalist>
 
     <datalist id="list_cust">
+        <option value="08158841410"></option>
         <option value="082154201859">PAN - DODIK HARIANTO</option>
         <option value="082255430046">PAN - BUNGA SIHOMBING</option>
         <option value="082234422799">PAN - LIA NOVITA</option>
@@ -211,6 +212,7 @@
         const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im50YWVjdHBoZ29lbG1oenJrYXRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI1NzExNDYsImV4cCI6MjA4ODE0NzE0Nn0.-8E98wpkzHBARRhW6PKhBtf2XKhWFjq7idAzw9jlcKg';
         const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         const NAMA_TABEL = 'data_pengiriman';
+        const HUB_COLUMNS = 'id, no_po_customer, sopir, nopol, tanggal, delivery_to, jumlah_keluar, status, transportir';
 
         // URL halaman tracking
         const BASE_TRACKING_URL = window.location.origin + "/track.html";
@@ -287,9 +289,10 @@
             try {
                 const { data, error } = await _supabase
                     .from(NAMA_TABEL)
-                    .select('*')
+                    .select(HUB_COLUMNS)
                     .ilike('status', '%PROSES%')
-                    .order('id', { ascending: false });
+                    .order('id', { ascending: false })
+                    .limit(100);
 
                 loading.style.display = 'none';
 
@@ -302,7 +305,6 @@
 
                 let html = '';
                 data.forEach((row, index) => {
-                    const idRow = row.id ?? row.id_pengiriman ?? '';
                     const noPoClean = cleanPoCustomer(row.no_po_customer);
                     const namaMentah = (row.sopir || row.Sopir || row.driver || '').toUpperCase();
                     const namaPertama = namaMentah.split(/[,/]/)[0].trim();
@@ -346,7 +348,7 @@
                                        placeholder="Cari Customer..." list="list_cust">
                             </td>
                             <td class="text-center">
-                                <button id="btn_wa_${index}" onclick="kirimWA('${escapeJsArg(idRow)}', '${escapeJsArg(noPoClean)}', '${escapeJsArg(tglIso)}', '${escapeJsArg(nopol)}', '${escapeJsArg(namaPertama)}', '${escapeJsArg(tujuan)}', '${escapeJsArg(qty)}', '${escapeJsArg(tglTampil)}', ${index})" class="btn-wa">
+                                <button id="btn_wa_${index}" onclick="kirimWA('${escapeJsArg(noPoClean)}', '${escapeJsArg(tglIso)}', '${escapeJsArg(nopol)}', '${escapeJsArg(namaPertama)}', '${escapeJsArg(tujuan)}', '${escapeJsArg(qty)}', '${escapeJsArg(tglTampil)}', ${index})" class="btn-wa">
                                     <i class="fab fa-whatsapp me-1"></i> KIRIM
                                 </button>
                             </td>
@@ -363,7 +365,7 @@
             }
         }
 
-        async function kirimWA(idRow, noPo, tglIso, nopol, sopir, tujuan, qty, tglTrip, index) {
+        async function kirimWA(noPo, tglIso, nopol, sopir, tujuan, qty, tglTrip, index) {
             const telpCust = document.getElementById(`telp_cust_${index}`).value;
             const transportir = document.getElementById(`trans_${index}`).value;
             const telpSopirBaru = document.getElementById(`sopir_telp_${index}`).value;
@@ -379,18 +381,18 @@
             if (num.startsWith('0')) num = '62' + num.slice(1);
 
             const cleanNopol = String(nopol || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-            const cleanId = String(idRow ?? '').trim();
             const cleanPo = cleanPoCustomer(noPo);
             const cleanTgl = normalizeIsoDate(tglIso || tglTrip);
+            const cleanTujuan = tujuan && tujuan !== '-' ? String(tujuan).trim().replace(/\s+/g, ' ') : '';
+            const cleanQty = qty !== undefined && qty !== null && String(qty).trim() !== '' ? String(qty).trim() : '';
 
-            // Menyusun parameter link agar tetap akurat selama status PROSES meski ID berubah
+            // Link tanpa ID agar tetap akurat selama status PROSES meski ID berubah
             const params = new URLSearchParams();
-            if (cleanPo) params.set('po', cleanPo);
             if (cleanTgl) params.set('tgl', cleanTgl);
             if (cleanNopol) params.set('nopol', cleanNopol);
-            if (tujuan && tujuan !== '-') params.set('tujuan', String(tujuan).trim());
-            if (qty !== undefined && qty !== null && String(qty).trim() !== '') params.set('qty', String(qty).trim());
-            if (cleanId) params.set('id', cleanId);
+            if (cleanTujuan) params.set('tujuan', cleanTujuan);
+            if (cleanQty) params.set('qty', cleanQty);
+            if (cleanPo) params.set('po', cleanPo);
 
             const queryStr = params.toString();
             const smartTrackLink = queryStr
