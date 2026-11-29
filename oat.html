@@ -437,6 +437,35 @@
         return cleaned;
     }
 
+    function parseKmNumber(val) {
+        if (val === null || val === undefined || val === '') return 0;
+        if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+        const cleaned = String(val).trim().replace(/\s+/g, '');
+        if (cleaned === '') return 0;
+        const normalized = /^\d{1,3}(\.\d{3})+$/.test(cleaned)
+            ? cleaned.replace(/\./g, '')
+            : cleaned.replace(',', '.');
+        const num = Number(normalized);
+        return Number.isFinite(num) ? num : 0;
+    }
+
+    function normalizeKmKeys(id) {
+        if (id === null || id === undefined || id === '') return [];
+        const str = String(id).trim();
+        const keys = [str];
+        if (/^\d+$/.test(str)) {
+            keys.push(String(Number(str)));
+        }
+        return [...new Set(keys)];
+    }
+
+    function getSavedKmRecord(id) {
+        for (const k of normalizeKmKeys(id)) {
+            if (mapKmPerjalananSaved[k]) return mapKmPerjalananSaved[k];
+        }
+        return {};
+    }
+
     function inisialisasiDropdownBulan() {
         const dropdownBulan = document.getElementById('filter-bulan');
         const kmBulan = document.getElementById('km-filter-bulan');
@@ -683,22 +712,54 @@
         return mapHasil;
     }
 
-    /* MENGAMBIL DATA TERSIMPAN DARI TABEL 'km_perjalanan_unit' BERDASARKAN PERIODE BULAN */
-    async function fetchKmPerjalananSaved(periodeStr) {
+    /* MENGAMBIL DATA TERSIMPAN DARI TABEL 'km_perjalanan_unit' (PRIORITAS DATA BERISI / TERBARU) */
+    async function fetchKmPerjalananSaved(periodeStr, listIds = []) {
         const mapSaved = {};
         try {
-            const { data, error } = await _supabase
+            let query = _supabase
                 .from('km_perjalanan_unit')
                 .select('*')
-                .eq('periode_bulan', periodeStr);
+                .order('updated_at', { ascending: false });
 
+            if (Array.isArray(listIds) && listIds.length > 0) {
+                query = query.in('id_pengiriman', listIds);
+            }
+
+            const { data, error } = await query;
             if (error) throw error;
 
-            if (data) {
-                data.forEach(item => {
-                    mapSaved[item.id_pengiriman] = item;
-                });
-            }
+            (data || []).forEach(item => {
+                if (item.id_pengiriman === null || item.id_pengiriman === undefined || item.id_pengiriman === '') return;
+
+                const itemPeriode = item.periode_bulan ? String(item.periode_bulan).trim() : '';
+                const itemTglIso = ekstrakTanggalIso(item.tanggal);
+                const matchesPeriode = !periodeStr
+                    || !itemPeriode
+                    || itemPeriode === periodeStr
+                    || itemTglIso.startsWith(periodeStr);
+
+                if (!matchesPeriode) return;
+
+                const adaAngka = [item.km_awal, item.km_pengisian, item.km_bongkar, item.km_akhir]
+                    .some(v => parseKmNumber(v) > 0);
+
+                const keys = normalizeKmKeys(item.id_pengiriman);
+                const existing = keys.map(k => mapSaved[k]).find(Boolean);
+
+                if (!existing) {
+                    keys.forEach(k => { mapSaved[k] = item; });
+                } else if (adaAngka) {
+                    const prevAdaAngka = [
+                        existing.km_awal,
+                        existing.km_pengisian,
+                        existing.km_bongkar,
+                        existing.km_akhir
+                    ].some(v => parseKmNumber(v) > 0);
+                    if (!prevAdaAngka) {
+                        keys.forEach(k => { mapSaved[k] = item; });
+                    }
+                }
+            });
         } catch (err) {
             console.error("Gagal mengambil data km_perjalanan_unit:", err);
         }
@@ -770,10 +831,7 @@
                 mapKmPerLiterUnit[np] = info ? parseFloat(info.kmPerLiter) || 0 : 0;
             });
 
-            // 3. MENGAMBIL DATA TERSIMPAN DARI TABEL km_perjalanan_unit
-            mapKmPerjalananSaved = await fetchKmPerjalananSaved(periodeStr);
-
-            // 4. FETCH DATA PENGIRIMAN (DARI _supabase)
+            // 3. FETCH DATA PENGIRIMAN (DARI _supabase)
             let { data: raw_pengiriman, error } = await _supabase
                 .from('data_pengiriman')
                 .select('id, tanggal, supplier, delivery_to, no_sj, lokasi, nopol, jumlah_masuk, sopir')
@@ -787,6 +845,15 @@
                 const npClean = cleanNopol(item.nopol);
                 return allowedNopolList.some(target => cleanNopol(target) === npClean);
             });
+
+            // 4. MENGAMBIL DATA TERSIMPAN DARI TABEL km_perjalanan_unit
+            const listPengirimanIds = [...new Set(
+                data_pengiriman
+                    .map(d => d.id)
+                    .filter(id => id !== null && id !== undefined && id !== '')
+                    .flatMap(id => /^\d+$/.test(String(id).trim()) ? [id, Number(String(id).trim()), String(id).trim()] : [id])
+            )];
+            mapKmPerjalananSaved = await fetchKmPerjalananSaved(periodeStr, listPengirimanIds);
 
             tbody.innerHTML = "";
 
@@ -1522,21 +1589,21 @@
         rowsFiltered.forEach(baris => {
             const dbId = baris.dbId;
             const npKey = cleanNopol(baris.nopol);
-            const savedKm = mapKmPerjalananSaved[dbId] || {};
+            const savedKm = getSavedKmRecord(dbId);
 
             let kmAwalVal = '';
             let isAutoAwal = false;
 
             if (savedKm.km_awal !== undefined && savedKm.km_awal !== null && savedKm.km_awal !== '') {
-                kmAwalVal = parseFloat(savedKm.km_awal);
+                kmAwalVal = parseKmNumber(savedKm.km_awal);
             } else if (lastKmAkhirPerNopol[npKey] !== undefined && lastKmAkhirPerNopol[npKey] !== '') {
-                kmAwalVal = parseFloat(lastKmAkhirPerNopol[npKey]);
+                kmAwalVal = parseKmNumber(lastKmAkhirPerNopol[npKey]);
                 isAutoAwal = true;
             }
 
-            const kmPengisianVal = (savedKm.km_pengisian !== undefined && savedKm.km_pengisian !== null && savedKm.km_pengisian !== '') ? parseFloat(savedKm.km_pengisian) : '';
-            const kmBongkarVal = (savedKm.km_bongkar !== undefined && savedKm.km_bongkar !== null && savedKm.km_bongkar !== '') ? parseFloat(savedKm.km_bongkar) : '';
-            const kmAkhirVal = (savedKm.km_akhir !== undefined && savedKm.km_akhir !== null && savedKm.km_akhir !== '') ? parseFloat(savedKm.km_akhir) : '';
+            const kmPengisianVal = (savedKm.km_pengisian !== undefined && savedKm.km_pengisian !== null && savedKm.km_pengisian !== '') ? parseKmNumber(savedKm.km_pengisian) : '';
+            const kmBongkarVal = (savedKm.km_bongkar !== undefined && savedKm.km_bongkar !== null && savedKm.km_bongkar !== '') ? parseKmNumber(savedKm.km_bongkar) : '';
+            const kmAkhirVal = (savedKm.km_akhir !== undefined && savedKm.km_akhir !== null && savedKm.km_akhir !== '') ? parseKmNumber(savedKm.km_akhir) : '';
 
             // Simpan KM Akhir baris ini sebagai kandidat KM Awal untuk tanggal berikutnya dengan nopol sama
             if (kmAkhirVal !== '' && !isNaN(kmAkhirVal)) {
@@ -1560,6 +1627,7 @@
             const tr = document.createElement('tr');
             tr.className = "hover:bg-slate-50 transition-colors text-[9px]";
             tr.dataset.dbId = dbId;
+            tr.dataset.savedId = savedKm.id !== undefined && savedKm.id !== null ? String(savedKm.id) : '';
             tr.dataset.nopol = baris.nopol;
             tr.dataset.nopolClean = npKey;
             tr.dataset.tanggal = baris.tanggal || '';
@@ -1643,7 +1711,6 @@
         const trimmed = String(raw).trim();
         if (trimmed === '') return '-';
 
-        // Jika sudah ada satuan/teks non-angka murni, pertahankan
         if (/[a-zA-Z]/.test(trimmed)) return trimmed;
 
         const normalized = trimmed.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
@@ -1657,7 +1724,6 @@
         return `${formattedNum} L`;
     };
 
-    // Helper untuk mencari record di data_pengiriman (mendukung Array, Map, atau Object)
     const cariDiDataPengiriman = (tr, dbId, nopol, tanggal) => {
         const sumber =
             (typeof data_pengiriman !== 'undefined' && data_pengiriman) ||
@@ -1715,7 +1781,6 @@
 
         const recordPengiriman = cariDiDataPengiriman(tr, dbId, nopol, tr.dataset.tanggal);
 
-        // Dari selalu diarahkan ke workshop
         const dari = 'workshop';
         const tujuan =
             tr.dataset.tujuan?.trim() ||
@@ -1723,7 +1788,6 @@
             recordPengiriman?.nama_customer?.trim() ||
             '-';
 
-        // Jumlah diambil dari jumlah_masuk pada data_pengiriman
         const rawJumlahMasuk =
             tr.dataset.jumlahMasuk ??
             tr.dataset.jumlah_masuk ??
@@ -1768,7 +1832,6 @@
     let editor = document.getElementById('waTextEditor');
     let modal = document.getElementById('waModal');
 
-    // Jika elemen waTextEditor atau waModal belum ada di DOM, buat otomatis
     if (!modal) {
         modal = document.createElement('div');
         modal.id = 'waModal';
@@ -1872,7 +1935,6 @@ function sendToWhatsApp() {
     function onInputKmAkhir(dbId) {
         hitungTotalKmBaris(dbId);
 
-        // Propagasi KM Akhir ini ke KM Awal baris tanggal berikutnya dengan nopol sama (jika belum diedit manual)
         const rows = Array.from(document.querySelectorAll('#km-perjalanan-body tr[data-db-id]'));
         const currentIndex = rows.findIndex(r => String(r.dataset.dbId) === String(dbId));
         if (currentIndex === -1) return;
@@ -1960,7 +2022,6 @@ function sendToWhatsApp() {
             }
         });
 
-        // Sinkronkan KM ke kartu Porsi Unit jika ada input total perjalanan > 0
         porsiUnitConfigs.forEach((cfg, idx) => {
             if (sumPerUnit[cfg.nopol] > 0) {
                 mapKmUnit[cfg.nopol] = sumPerUnit[cfg.nopol];
@@ -1984,26 +2045,28 @@ function sendToWhatsApp() {
 
     function kumpulkanPayloadKmPerjalanan() {
         const rows = document.querySelectorAll('#km-perjalanan-body tr[data-db-id]');
-        const payloadUpsert = [];
+        const toUpdate = [];
+        const toInsert = [];
 
         rows.forEach(tr => {
-            const dbId = parseInt(tr.dataset.dbId, 10);
+            const rawId = tr.dataset.dbId;
+            const dbId = /^\d+$/.test(rawId) ? Number(rawId) : rawId;
             const nopol = tr.dataset.nopol || null;
             const tanggal = tr.dataset.tanggal || null;
             const tujuan = tr.dataset.tujuan || null;
+            const savedExisting = getSavedKmRecord(rawId);
+            const existingRowId = (savedExisting && savedExisting.id !== undefined && savedExisting.id !== null)
+                ? savedExisting.id
+                : (tr.dataset.savedId || null);
 
-            const kmAwalRaw = document.getElementById(`km-awal-${dbId}`)?.value;
-            const kmPengisianRaw = document.getElementById(`km-pengisian-${dbId}`)?.value;
-            const kmBongkarRaw = document.getElementById(`km-bongkar-${dbId}`)?.value;
-            const kmAkhirRaw = document.getElementById(`km-akhir-${dbId}`)?.value;
+            const kmAwal = parseKmNumber(document.getElementById(`km-awal-${rawId}`)?.value);
+            const kmPengisian = parseKmNumber(document.getElementById(`km-pengisian-${rawId}`)?.value);
+            const kmBongkar = parseKmNumber(document.getElementById(`km-bongkar-${rawId}`)?.value);
+            const kmAkhir = parseKmNumber(document.getElementById(`km-akhir-${rawId}`)?.value);
 
-            const kmAwal = kmAwalRaw !== '' && kmAwalRaw !== undefined ? parseFloat(kmAwalRaw) : null;
-            const kmPengisian = kmPengisianRaw !== '' && kmPengisianRaw !== undefined ? parseFloat(kmPengisianRaw) : null;
-            const kmBongkar = kmBongkarRaw !== '' && kmBongkarRaw !== undefined ? parseFloat(kmBongkarRaw) : null;
-            const kmAkhir = kmAkhirRaw !== '' && kmAkhirRaw !== undefined ? parseFloat(kmAkhirRaw) : null;
-            const totalPerjalanan = (kmAwal !== null && kmAkhir !== null) ? (kmAkhir - kmAwal) : 0;
+            const totalPerjalanan = (kmAwal !== 0 && kmAkhir !== 0) ? (kmAkhir - kmAwal) : 0;
 
-            payloadUpsert.push({
+            const fields = {
                 id_pengiriman: dbId,
                 periode_bulan: currentPeriodeStr,
                 tanggal: tanggal,
@@ -2015,10 +2078,36 @@ function sendToWhatsApp() {
                 km_akhir: kmAkhir,
                 total_perjalanan: totalPerjalanan,
                 updated_at: new Date().toISOString()
-            });
+            };
+
+            if (existingRowId !== null && existingRowId !== '') {
+                toUpdate.push({ id: existingRowId, ...fields });
+            } else {
+                toInsert.push(fields);
+            }
         });
 
-        return payloadUpsert;
+        return { toUpdate, toInsert };
+    }
+
+    async function simpanKmPerjalananTanpaDuplikat() {
+        const { toUpdate, toInsert } = kumpulkanPayloadKmPerjalanan();
+
+        for (const item of toUpdate) {
+            const { id, ...updateFields } = item;
+            const { error: errUpd } = await _supabase
+                .from('km_perjalanan_unit')
+                .update(updateFields)
+                .eq('id', id);
+            if (errUpd) throw errUpd;
+        }
+
+        if (toInsert.length > 0) {
+            const { error: errIns } = await _supabase
+                .from('km_perjalanan_unit')
+                .upsert(toInsert, { onConflict: 'id_pengiriman' });
+            if (errIns) throw errIns;
+        }
     }
 
     function exportToExcel() {
@@ -2093,15 +2182,8 @@ function sendToWhatsApp() {
                 if (errB) throw errB;
             }
 
-            // Simpan juga data KM Perjalanan Unit ke tabel km_perjalanan_unit
-            const payloadKmUpsert = kumpulkanPayloadKmPerjalanan();
-            if (payloadKmUpsert.length > 0) {
-                const { error: errKm } = await _supabase
-                    .from('km_perjalanan_unit')
-                    .upsert(payloadKmUpsert, { onConflict: 'id_pengiriman' });
-
-                if (errKm) throw errKm;
-            }
+            // Update baris yang sudah ada di km_perjalanan_unit tanpa membuat baris baru
+            await simpanKmPerjalananTanpaDuplikat();
 
             const inputMasterBbm = document.getElementById('master-harga-bbm').value || 0;
             localStorage.setItem('master_harga_bbm', inputMasterBbm);
