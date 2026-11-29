@@ -136,7 +136,6 @@
     </datalist>
 
     <datalist id="list_cust">
-        <option value="08158841410"></option>
         <option value="082154201859">PAN - DODIK HARIANTO</option>
         <option value="082255430046">PAN - BUNGA SIHOMBING</option>
         <option value="082234422799">PAN - LIA NOVITA</option>
@@ -212,7 +211,7 @@
         const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im50YWVjdHBoZ29lbG1oenJrYXRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI1NzExNDYsImV4cCI6MjA4ODE0NzE0Nn0.-8E98wpkzHBARRhW6PKhBtf2XKhWFjq7idAzw9jlcKg';
         const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         const NAMA_TABEL = 'data_pengiriman';
-        const HUB_COLUMNS = 'id, no_po_customer, sopir, nopol, tanggal, delivery_to, jumlah_keluar, status, transportir';
+        const HUB_COLUMNS = 'id, no_po_customer, sopir, nopol, tanggal, delivery_to, jumlah_keluar, status';
 
         // URL halaman tracking
         const BASE_TRACKING_URL = window.location.origin + "/track.html";
@@ -319,7 +318,7 @@
                     const qty = row.jumlah_keluar || row.qty || '0';
                     const statusRaw = (row.status || 'PROSES').toUpperCase();
                     const statusClass = 'badge-proses';
-                    const transportir = row.transportir || '';
+                    const transportir = row.transportir || row.nama_transportir || row.vendor || '';
 
                     html += `
                         <tr>
@@ -386,7 +385,6 @@
             const cleanTujuan = tujuan && tujuan !== '-' ? String(tujuan).trim().replace(/\s+/g, ' ') : '';
             const cleanQty = qty !== undefined && qty !== null && String(qty).trim() !== '' ? String(qty).trim() : '';
 
-            // Link tanpa ID agar tetap akurat selama status PROSES meski ID berubah
             const params = new URLSearchParams();
             if (cleanTgl) params.set('tgl', cleanTgl);
             if (cleanNopol) params.set('nopol', cleanNopol);
