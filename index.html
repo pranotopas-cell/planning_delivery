@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CONFIRMATION HUB</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Montserrat:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <style>
+        :root {
+            --primary-dark: #1a1c23;
+            --wa-green: #25D366;
+            --wa-danger: #dc3545;
+            --accent-blue: #0d6efd;
+            --bg-light: #f8f9fa;
+            --nav-home: #6c757d;
+            --soft-blue: #e7f0ff;
+            --soft-orange: #fff4e6;
+            --soft-cyan: #e3fafc;
+            --soft-gray: #f1f3f5;
+            
+            /* Warna Tema Baru: Hijau Tua, Biru Donker, Emas Corporate */
+            --corp-dark-blue: #0a1128;
+            --corp-deep-green: #0b251a;
+            --corp-gold: #d4af37;
+            --corp-gold-hover: #aa8c2c;
+        }
+
+        body, html { 
+            height: 100%;
+            margin: 0;
+            font-family: 'Inter', sans-serif; 
+            background-color: var(--primary-dark); /* Background dasar gelap */
+            overflow-x: hidden;
+        }
+
+        /* --- 1. LOGIN SCREEN (Corporate Small Box Desain) --- */
+        #login-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, var(--corp-dark-blue) 0%, var(--corp-deep-green) 100%);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s ease;
+        }
+
+        .login-card {
+            background: rgba(10, 17, 40, 0.75);
+            backdrop-filter: blur(10px);
+            border: 2px solid var(--corp-deep-green);
+            padding: 25px 30px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 320px; /* Diperkecil sesuai instruksi */
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+            color: white;
+        }
+
+        .login-logo {
+            font-size: 2.2rem;
+            color: var(--corp-gold);
+            margin-bottom: 12px;
+        }
+
+        .login-input {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            color: white;
+            text-align: center;
+            font-size: 1.1rem;
+            letter-spacing: 3px;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .login-input:focus {
+            background: rgba(0, 0, 0, 0.6);
+            border-color: var(--corp-gold);
+            color: white;
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
+        }
+
+        .login-btn {
+            background: var(--corp-gold);
+            color: var(--corp-dark-blue);
+            border: none;
+            padding: 10px 20px;
+            font-weight: 700;
+            border-radius: 6px;
+            width: 100%;
+            transition: 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.85rem;
+        }
+        .login-btn:hover { 
+            background: var(--corp-gold-hover); 
+            color: white;
+        }
+
+        .login-error {
+            color: #ff6b6b;
+            font-size: 0.8rem;
+            margin-top: 10px;
+            min-height: 18px;
+            font-weight: 600;
+        }
+
+        /* --- 2. HERO DASHBOARD (Menu Utama) --- */
+        #hero-dashboard {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(26, 28, 35, 0.9), rgba(26, 28, 35, 0.9)), 
+                        url('https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80');
+            background-size: cover;
+            background-position: center;
+            z-index: 2000;
+            display: none; /* Default Hidden sebelum login */
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        }
+
+        /* Container Area Kanan Atas (Logout & Indikator Online) */
+        .top-right-container {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 6px;
+            z-index: 2010;
+        }
+
+        /* Tombol Sign Out Kanan Atas Kecil Modis */
+        .btn-signout-top {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ff8787 !important;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 4px;
+            transition: 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .btn-signout-top:hover {
+            background: rgba(220, 53, 69, 0.2);
+            border-color: #dc3545;
+        }
+
+        /* Badge Indikator Online di bawah Tombol Logout */
+        #badge-online-count {
+            font-size: 0.7rem;
+            padding: 4px 8px;
+            font-weight: 600;
+            background-color: rgba(220, 53, 69, 0.85) !important;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            letter-spacing: 0.5px;
+            display: none; /* Default hidden sebelum sync */
+        }
+
+        .hero-content {
+            text-align: center;
+            color: white;
+            padding: 20px;
+            width: 100%;
+            max-width: 900px;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hero-content h1 {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 700;
+            font-size: 2.8rem;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            text-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .spiritual-box {
+            background: rgba(255, 255, 255, 0.08);
+            border-left: 4px solid var(--accent-blue);
+            padding: 25px;
+            margin: 30px auto;
+            border-radius: 8px;
+            max-width: 700px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .ayat-text {
+            font-style: italic;
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .ayat-ref {
+            font-weight: 700;
+            color: #aeeeff;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* --- UPDATE TATA LETAK MENU UTAMA & WARNA CORPORATE --- */
+        .dashboard-actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr); /* Membagi menjadi 3 kolom berjejer */
+            gap: 10px;
+            max-width: 900px;
+            margin: 10px auto 0 auto;
+        }
+
+        .btn-dash {
+            width: 100%;
+            height: 80px; /* Tinggi seragam agar presisi */
+            padding: 8px 5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            border: 1px solid rgba(212, 175, 55, 0.3); /* Border emas samar */
+            background-color: rgba(10, 17, 40, 0.85); /* Warna dasar Biru Donker */
+            color: #ffffff !important;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+            cursor: pointer;
+        }
+
+        .btn-dash i { 
+            font-size: 2rem; 
+            color: var(--corp-gold); /* Icon bawaan warna Emas */
+            transition: 0.3s;
+        }
+
+        /* Efek Sorot: Kotak dominan emas, teks & icon gelap */
+        .btn-dash:hover { 
+            transform: translateY(-5px); 
+            background-color: var(--corp-gold);
+            color: var(--corp-dark-blue) !important;
+            border-color: var(--corp-gold);
+            box-shadow: 0 10px 25px rgba(212, 175, 55, 0.3); 
+        }
+
+        .btn-dash:hover i {
+            color: var(--corp-dark-blue);
+        }
+
+        @media (max-width: 768px) {
+            .hero-content h1 { font-size: 2rem; }
+            .ayat-text { font-size: 0.95rem; }
+            .top-right-container { top: 10px; right: 10px; }
+            .btn-signout-top { padding: 4px 8px; font-size: 0.7rem; }
+            
+            /* Otomatis jadi 2 kolom jika dibuka dari HP */
+            .dashboard-actions {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 12px;
+            }
+            .btn-dash {
+                height: 110px;
+                font-size: 0.7rem;
+            }
+            .btn-dash i {
+                font-size: 1.6rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-card">
+            <div class="login-logo">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <h5 class="mb-1 fw-bold text-uppercase" style="letter-spacing: 1px;">INTEGRATED PLANNING SYSTEM</h5>
+            <p class="text-muted mb-3 small" style="font-size: 0.75rem;">Masukkan Kode Akses Perusahaan</p>
+            
+            <input type="password" id="login-pass" class="form-control login-input" placeholder="••••••" onkeypress="handleLoginEnter(event)">
+            
+            <button class="btn login-btn" onclick="prosesLogin()">
+                LOGIN<i class="fas fa-sign-in-alt ms-1"></i>
+            </button>
+            
+            <div id="login-msg" class="login-error"></div>
+        </div>
+    </div>
+
+    <div id="hero-dashboard">
+        <!-- Container Kanan Atas: Tombol Logout & Indikator Online di bawahnya -->
+        <div class="top-right-container">
+            <button class="btn btn-signout-top" onclick="prosesSignOut()">
+                <i class="fas fa-power-off me-1"></i> Logout
+            </button>
+            <span id="badge-online-count" class="badge rounded-pill bg-danger">
+                <i class="fas fa-circle me-1" style="font-size: 0.5rem;"></i>0 online
+            </span>
+        </div>
+
+        <div class="hero-content">
+            <h1>LOGISTIC SMART SYSTEM</h1>
+            <p class="lead mb-4 text-white-50">Integrated Delivery Planning, Tracking & Confirmation Hub</p>
+
+            <div class="spiritual-box">
+                <span class="ayat-text" id="display-ayat">"Apabila shalat telah dilaksanakan, maka bertebaranlah kamu di bumi; carilah karunia Allah..."</span>
+                <span class="ayat-ref" id="display-ref">QS. AL-JUMU'AH: 10</span>
+            </div>
+            
+            <div class="dashboard-actions">
+                <button class="btn-dash" onclick="bukaLink('konfirmasi.html')">
+                    <i class="fas fa-comments"></i>
+                    <span>Whatsapp Confirmation</span>
+                </button>
+                <button class="btn-dash" onclick="bukaLink('planning.html')">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span>Planning Delivery</span>
+                </button>
+                <button class="btn-dash" onclick="bukaLink('po.html')">
+                    <i class="fas fa-file-invoice"></i>
+                    <span>Data Karyawan & Absensi</span>
+                </button>
+                <button class="btn-dash" onclick="bukaLink('ritase.html')">
+                    <i class="fas fa-route"></i>
+                    <span>Resume Ritase</span>
+                </button>
+                <button class="btn-dash" onclick="bukaLink('bbm.html')">
+                    <i class="fas fa-gas-pump"></i>
+                    <span>Pengisian BBM</span>
+                </button>
+                <button class="btn-dash" onclick="bukaLink('data_unit.html')">
+                    <i class="fas fa-truck"></i>
+                    <span>Legalitas Data Unit</span>
+                </button>
+                <button class="btn-dash" onclick="bukaLink('oat.html')">
+                    <i class="fas fa-shipping-fast"></i>
+                    <span>Indo Dharma Group Transport</span>
+                </button>
+                <button class="btn-dash" onclick="bukaLink('oat_internal.html')">
+                    <i class="fas fa-shipping-fast"></i>
+                    <span>Oat All Unit</span>
+                </button>
+                <button class="btn-dash" onclick="bukaLink('monitoring.html')">
+                    <i class="fas fa-map-marked-alt"></i>
+                    <span>Tracking Unit</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- KONFIGURASI ---
+        const SUPABASE_URL = 'https://ntaectphgoelmhzrkatp.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im50YWVjdHBoZ29lbG1oenJrYXRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI1NzExNDYsImV4cCI6MjA4ODE0NzE0Nn0.-8E98wpkzHBARRhW6PKhBtf2XKhWFjq7idAzw9jlcKg';
+        const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const PASSWORD_BENAR = "ikaen321"; // PASSWORD UTAMA
+
+        // --- DATA ---
+        const daftarAyat = [
+            { t: "Apabila shalat telah dilaksanakan, maka bertebaranlah kamu di bumi; carilah karunia Allah dan ingatlah Allah banyak-banyak agar kamu beruntung.", r: "QS. AL-JUMU'AH: 10" },
+            { t: "Dan sempurnakanlah takaran apabila kamu menakar, dan timbanglah dengan timbangan yang benar. Itulah yang lebih utama dan lebih baik akibatnya.", r: "QS. AL-ISRA': 35" },
+            { t: "Sesungguhnya Allah menyukai orang yang apabila bekerja, ia menyelesaikannya dengan baik (Ihsan/Profesional).", r: "HR. THABRANI" },
+            { t: "Wahai orang-orang yang beriman! Penuhilah janji-janji (akad/kontrak kerja).", r: "QS. AL-MA'IDAH: 1" },
+            { t: "Katakanlah: Bekerjalah kamu, maka Allah akan melihat pekerjaanmu, begitu juga Rasul-Nya dan orang-orang mukmin.", r: "QS. AT-TAUBAH: 105" },
+            { t: "Barangsiapa yang menipu kami, maka ia tidak termasuk golongan kami.", r: "HR. MUSLIM" },
+            { t: "Sesungguhnya Allah tidak akan mengubah keadaan suatu kaum sebelum mereka mengubah keadaan diri mereka sendiri.", r: "QS. AR-RA'D: 11" },
+            { t: "Dan bahwa manusia hanya memperoleh apa yang telah diusahakannya.", r: "QS. AN-NAJM: 39" },
+            { t: "Barangsiapa yang di waktu sore merasa capek karena lelah bekerja dengan tangannya sendiri, maka ia diampuni dosanya.", r: "HR. THABRANI" },
+            { t: "Berikanlah upah kepada pekerja sebelum kering keringatnya.", r: "HR. IBNU MAJAH" }
+        ];
+
+        // --- INITIALIZATION ---
+        window.onload = function() {
+            if (localStorage.getItem("logistic_logged_in") === "true") {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('hero-dashboard').style.display = 'flex';
+                updateSpiritualQuote();
+                initOnlineTracker(); // Aktifkan pelacak online saat dashboard dimuat
+            } else {
+                setTimeout(() => document.getElementById('login-pass').focus(), 500);
+            }
+        };
+
+        // --- 1. LOGIN LOGIC ---
+        function handleLoginEnter(e) {
+            if (e.key === "Enter") prosesLogin();
+        }
+
+        function prosesLogin() {
+            const inputVal = document.getElementById('login-pass').value;
+            const msg = document.getElementById('login-msg');
+            
+            if (inputVal === PASSWORD_BENAR) {
+                msg.style.display = 'none';
+                localStorage.setItem("logistic_logged_in", "true");
+                
+                const loginScreen = document.getElementById('login-screen');
+                loginScreen.style.opacity = '0';
+                
+                setTimeout(() => {
+                    loginScreen.style.display = 'none';
+                    document.getElementById('hero-dashboard').style.display = 'flex';
+                    updateSpiritualQuote();
+                    initOnlineTracker(); // Aktifkan pelacak online setelah login sukses
+                }, 500);
+                
+            } else {
+                msg.innerText = "Akses Ditolak: Password Salah!";
+                msg.style.display = 'block';
+                document.getElementById('login-pass').value = '';
+                document.getElementById('login-pass').focus();
+            }
+        }
+
+        function prosesSignOut() {
+            localStorage.removeItem("logistic_logged_in");
+            window.location.reload();
+        }
+
+        // --- 2. SPIRITUAL QUOTE ---
+        function updateSpiritualQuote() {
+            const randomIndex = Math.floor(Math.random() * daftarAyat.length);
+            const quoteElement = document.getElementById('display-ayat');
+            const refElement = document.getElementById('display-ref');
+            if(quoteElement) quoteElement.innerText = `"${daftarAyat[randomIndex].t}"`;
+            if(refElement) refElement.innerText = daftarAyat[randomIndex].r;
+        }
+
+        // --- 3. NAVIGATION ---
+        function bukaLink(url) { window.location.href = url; }
+
+        // --- 4. REALTIME ONLINE TRACKER (SUPABASE PRESENCE) ---
+        function initOnlineTracker() {
+            const presenceChannel = _supabase.channel('planning-delivery-presence', {
+                config: {
+                    presence: {
+                        key: 'user_' + Math.random().toString(36).substring(2, 9),
+                    },
+                },
+            });
+
+            presenceChannel
+                .on('presence', { event: 'sync' }, () => {
+                    const state = presenceChannel.presenceState();
+                    let totalOnline = 0;
+                    
+                    Object.keys(state).forEach((key) => {
+                        totalOnline += state[key].length;
+                    });
+
+                    const badge = document.getElementById('badge-online-count');
+                    if (badge) {
+                        if (totalOnline > 0) {
+                            badge.style.display = 'inline-block';
+                            badge.innerHTML = `<i class="fas fa-circle me-1" style="font-size: 0.5rem;"></i>${totalOnline} online`;
+                        } else {
+                            badge.style.display = 'none';
+                        }
+                    }
+                })
+                .subscribe(async (status) => {
+                    if (status === 'SUBSCRIBED') {
+                        await presenceChannel.track({
+                            online_at: new Date().toISOString(),
+                        });
+                    }
+                });
+        }
+    </script>
+</body>
+</html>
