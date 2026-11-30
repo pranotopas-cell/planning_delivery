@@ -449,45 +449,72 @@
             });
         }
 
+        function formatIsoDateWIB(dObj) {
+            const y = dObj.getFullYear();
+            const m = String(dObj.getMonth() + 1).padStart(2, '0');
+            const day = String(dObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+        
+        function getDisplayDateRange() {
+            const now = getWIBDate();
+            const startObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 3);
+            const endObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7);
+        
+            return {
+                startObj,
+                endObj,
+                start: formatIsoDateWIB(startObj),
+                end: formatIsoDateWIB(endObj)
+            };
+        }
+
         async function loadData() {
             await fetchPoiLokasi();
-            await fetchPurchaseOrders(); 
-
-            const range = getSelectedDateRange();
+        
             const now = getWIBDate();
             const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-
+        
+            // Hitung H-3 dan H+7 dari hari ini (WIB)
+            const startObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 3);
+            const endObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7);
+        
+            const toIsoDate = (dObj) => {
+                const y = dObj.getFullYear();
+                const m = String(dObj.getMonth() + 1).padStart(2, '0');
+                const day = String(dObj.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
+            };
+        
+            const startIso = toIsoDate(startObj);
+            const endIso = toIsoDate(endObj);
+        
             const displayDates = [];
-            let curDate = new Date(range.start + 'T00:00:00');
-            const endDate = new Date(range.end + 'T00:00:00');
-
-            while (curDate <= endDate) {
-                const y = curDate.getFullYear();
-                const m = String(curDate.getMonth() + 1).padStart(2, '0');
-                const day = String(curDate.getDate()).padStart(2, '0');
-                displayDates.push(`${y}-${m}-${day}`);
+            let curDate = new Date(startObj.getFullYear(), startObj.getMonth(), startObj.getDate());
+            const lastLoopDate = new Date(endObj.getFullYear(), endObj.getMonth(), endObj.getDate());
+        
+            while (curDate <= lastLoopDate) {
+                displayDates.push(toIsoDate(curDate));
                 curDate.setDate(curDate.getDate() + 1);
             }
-
+        
             const { data } = await _supabase.from('data_pengiriman')
                 .select('*')
-                .gte('tanggal', range.start)
-                .lte('tanggal', range.end)
-                .order('tanggal', { ascending: true })
-                .order('id', { ascending: true });
-
+                .gte('tanggal', startIso)
+                .lte('tanggal', endIso);
+        
             const tbody = document.getElementById('tableBody');
             tbody.innerHTML = '';
-
+        
             displayDates.forEach(dateStr => {
                 const dayRows = data ? data.filter(r => r.tanggal === dateStr) : [];
-                const finalRows = dayRows.length > 0 ? dayRows : [{ seller: '', no_po_customer: '', supplier: '', jumlah_masuk: '', delivery_to: '', no_sj: '', lokasi: '', nopol: '', sopir: '', jumlah_keluar: '', status: '', no_so: '', no_do: '' }];
+                const finalRows = dayRows.length > 0 ? dayRows : [{ seller: '', supplier: '', jumlah_masuk: '', delivery_to: '', no_sj: '', lokasi: '', nopol: '', sopir: '', jumlah_keluar: '', status: '' }];
                 finalRows.forEach((item, i) => {
                     const tr = createRow(dateStr, item, i, finalRows.length, todayStr);
                     tbody.appendChild(tr);
                 });
             });
-
+        
             if(!deliveryChart) initChart();
             updateQuote();
             processCalculations(true);
@@ -788,15 +815,14 @@
         }
 
         async function saveData() {
-            const range = getSelectedDateRange();
-
+            const range = getDisplayDateRange();
+        
             const rows = document.querySelectorAll('#tableBody tr');
             const records = [];
-            
+        
             rows.forEach(r => {
                 const tanggal = r.dataset.tgl;
                 const seller = r.querySelector('.cell-seller').innerText.trim();
-                const no_po_customer = r.querySelector('.cell-po').innerText.trim();
                 const supplier = r.querySelector('.cell-supplier').innerText.trim();
                 const jumlah_masuk = parseFloat(r.querySelector('.cell-in').innerText) || null;
                 const delivery_to = r.querySelector('.cell-to').innerText.trim();
@@ -807,29 +833,25 @@
                 const jumlah_keluar = parseFloat(r.querySelector('.cell-out').innerText) || null;
                 const status = r.querySelector('.cell-status').innerText.trim();
                 const no_rangka = getNoRangka(nopol);
-                
-                // Ambil nilai dari kotak SO (atas) dan DO (bawah) di kolom Supplier
-                const no_so = r.querySelector('.no-so-supplier-display').innerText.trim();
-                const no_do = r.querySelector('.no-do-supplier-display').innerText.trim();
-
-                if(seller || no_po_customer || supplier || jumlah_masuk || delivery_to || no_sj || lokasi || nopol || sopir || jumlah_keluar || status || no_so || no_do) {
-                    records.push({ tanggal, seller, no_po_customer, supplier, jumlah_masuk, delivery_to, no_sj, lokasi, nopol, sopir, jumlah_keluar, status, no_rangka, no_so, no_do });
+        
+                if (seller || supplier || jumlah_masuk || delivery_to || no_sj || lokasi || nopol || sopir || jumlah_keluar || status) {
+                    records.push({ tanggal, seller, supplier, jumlah_masuk, delivery_to, no_sj, lokasi, nopol, sopir, jumlah_keluar, status, no_rangka });
                 }
             });
-
+        
             try {
                 const btn = document.getElementById('btnSave');
                 btn.innerText = "MENYIMPAN...";
                 btn.disabled = true;
-
+        
                 await _supabase.from('data_pengiriman')
                     .delete()
                     .gte('tanggal', range.start)
                     .lte('tanggal', range.end);
-
-                if(records.length > 0) {
+        
+                if (records.length > 0) {
                     const { error } = await _supabase.from('data_pengiriman').insert(records);
-                    if(error) throw error;
+                    if (error) throw error;
                 }
                 alert('Data berhasil disimpan ke cloud database!');
                 loadData();
@@ -841,10 +863,10 @@
                 btn.disabled = false;
             }
         }
-
-        function closeWaModal() { 
-            document.getElementById('waModal').style.display = 'none'; 
-        }
+        
+                function closeWaModal() { 
+                    document.getElementById('waModal').style.display = 'none'; 
+                }
 
         function openWaModal() {
             const sekarang = getWIBDate();
