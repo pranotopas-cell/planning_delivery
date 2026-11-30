@@ -279,12 +279,6 @@
         </div>
     </div>
 
-    <datalist id="list_transportir">
-        <option value="PT.GERBANG PERKASA PRATAMA">
-        <option value="PT.INVESTAMA KALIMANTAN ENERGI">
-        <option value="PT.INDO DHARMA ENERGI">
-    </datalist>
-
     <datalist id="list_cust">
         <option value="082154201859">PAN - DODIK HARIANTO</option>
         <option value="082255430046">PAN - BUNGA SIHOMBING</option>
@@ -491,7 +485,7 @@
 
         function isProsesRow(item) {
             const st = normalizeText(item.status || item.Status || '');
-            return st === 'PROSES' || st.includes('PROSES') || st.includes('IN TRANSIT');
+            return st.includes('PROSES') || st.includes('PROSE') || st.includes('TRANSIT');
         }
 
         function matchesTujuanFleksibel(item, tujuanParam) {
@@ -605,7 +599,6 @@
                     const qty = row.jumlah_keluar || row.jumlah_masuk || row.qty || '0';
                     const statusRaw = (row.status || row.Status || 'PROSES').toUpperCase();
                     const statusClass = 'badge-proses';
-                    const transportir = row.transportir || row.nama_transportir || row.supplier || '';
 
                     html += `
                         <tr>
@@ -616,8 +609,12 @@
                                 </div>
                             </td>
                             <td>
-                                <input type="text" id="trans_${index}" class="form-control form-control-sm form-control-custom" 
-                                       value="${escapeHtml(transportir)}" list="list_transportir">
+                                <select id="trans_${index}" class="form-select form-select-sm form-control-custom">
+                                    <option value="" selected>-- Pilih Transportir --</option>
+                                    <option value="PT.GERBANG PERKASA PRATAMA">PT.GERBANG PERKASA PRATAMA</option>
+                                    <option value="PT.INVESTAMA KALIMANTAN ENERGI">PT.INVESTAMA KALIMANTAN ENERGI</option>
+                                    <option value="PT.INDO DHARMA ENERGI">PT.INDO DHARMA ENERGI</option>
+                                </select>
                             </td>
                             <td>
                                 <span class="sopir-name text-nowrap">${escapeHtml(namaMentah)}</span>
@@ -747,79 +744,41 @@ Operasional`;
                     return;
                 }
 
-                // Wajib dua parameter sekaligus (nopol & tujuan) agar tidak bisa membuka semua tujuan dari 1 nopol
-                if (!nopolClean || !tujuanParam) {
-                    renderErrorState(
-                        card,
-                        'fa-lock text-warning',
-                        'Akses Tracking Dibatasi',
-                        'Link tracking wajib memuat parameter nopol dan tujuan pengiriman yang sah.'
-                    );
-                    return;
-                }
-
                 const sameTgl = tglParam
                     ? matchedRows.filter(item => getRowDateStr(item) === tglParam)
                     : [];
 
-                const candidateRows = sameTgl.length > 0 ? sameTgl : matchedRows;
+                const activeData =
+                    sameTgl.find(item => isProsesRow(item)) ||
+                    sameTgl[0] ||
+                    matchedRows.find(item => isProsesRow(item)) ||
+                    matchedRows[0];
 
-                // Hanya izinkan tracking jika ada data nopol + tujuan yang benar-benar berstatus PROSES
-                const activeData = candidateRows.find(item => isProsesRow(item));
-                const latestRow = candidateRows[0];
-
-                if (!activeData) {
-                    const delivered = isDeliveredRow(latestRow);
-                    const statusSaatIni = normalizeText(latestRow.status || latestRow.Status || 'TERJADWAL');
-
-                    if (delivered) {
-                        card.innerHTML = `
-                            <div class="brand-header text-uppercase mb-1">
-                                <i class="fas fa-shield-halved text-success me-1"></i> HOLDING GROUP LOGISTICS
-                            </div>
-                            <div class="title-main mb-3">Live Status Pengiriman BBM</div>
-                            
-                            <div class="icon-box-status icon-delivered">
-                                <i class="fas fa-check"></i>
-                            </div>
-
-                            <div class="mb-4">
-                                <span class="badge-status badge-delivered">PENGIRIMAN SELESAI / DELIVERED</span>
-                            </div>
-
-                            <div class="notice-maintenance text-start">
-                                <i class="fas fa-lock text-warning me-1"></i> 
-                                <strong>Pemberitahuan:</strong> BBM telah diterima di lokasi tujuan. Tautan status ini otomatis dinonaktifkan demi keamanan operasional.
-                            </div>
-                        `;
-                    } else {
-                        card.innerHTML = `
-                            <div class="brand-header text-uppercase mb-1">
-                                <i class="fas fa-shield-halved text-warning me-1"></i> HOLDING GROUP LOGISTICS
-                            </div>
-                            <div class="title-main mb-3">Live Status Pengiriman BBM</div>
-                            
-                            <div class="icon-box-status" style="background: rgba(217, 119, 6, 0.15); color: #fbbf24; border: 2px solid rgba(245, 158, 11, 0.4);">
-                                <i class="fas fa-lock"></i>
-                            </div>
-
-                            <div class="mb-4">
-                                <span class="badge-status" style="background: rgba(217, 119, 6, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4);">STATUS: ${escapeHtml(statusSaatIni)}</span>
-                            </div>
-
-                            <div class="notice-maintenance text-start">
-                                <i class="fas fa-shield-alt text-warning me-1"></i> 
-                                <strong>Akses Dibatasi:</strong> Live tracking hanya aktif saat unit berstatus <strong>PROSES</strong> (dalam perjalanan). Tautan belum dapat dibuka selama status masih <strong>${escapeHtml(statusSaatIni)}</strong>.
-                            </div>
-                        `;
-                    }
-                    return;
-                }
-
+                const delivered = isDeliveredRow(activeData);
                 const resolvedNopol = normalizeNopol(activeData.nopol || activeData.Nopol || activeData.unit || activeData.no_polisi || nopolRaw);
                 const isHinoUnit = listUnitHino.includes(resolvedNopol);
 
-                {
+                if (delivered) {
+                    card.innerHTML = `
+                        <div class="brand-header text-uppercase mb-1">
+                            <i class="fas fa-shield-halved text-success me-1"></i> HOLDING GROUP LOGISTICS
+                        </div>
+                        <div class="title-main mb-3">Live Status Pengiriman BBM</div>
+                        
+                        <div class="icon-box-status icon-delivered">
+                            <i class="fas fa-check"></i>
+                        </div>
+
+                        <div class="mb-4">
+                            <span class="badge-status badge-delivered">PENGIRIMAN SELESAI / DELIVERED</span>
+                        </div>
+
+                        <div class="notice-maintenance text-start">
+                            <i class="fas fa-lock text-warning me-1"></i> 
+                            <strong>Pemberitahuan:</strong> BBM telah diterima di lokasi tujuan. Tautan status ini otomatis dinonaktifkan demi keamanan operasional.
+                        </div>
+                    `;
+                } else {
                     const nopolUnit = escapeHtml(activeData.nopol || activeData.Nopol || activeData.unit || activeData.no_polisi || nopolRaw || '-');
                     const driverMentah = escapeHtml(normalizeText(activeData.sopir || activeData.Sopir || activeData.driver || '-'));
                     const transportir = escapeHtml(activeData.transportir || activeData.nama_transportir || activeData.supplier || 'PT. INDO DHARMA ENERGI');
