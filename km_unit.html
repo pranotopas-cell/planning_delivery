@@ -136,7 +136,7 @@
                         <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[12.5%] uppercase">KM BONGKAR( LOKASI)</th>
                         <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[9.5%] uppercase">KM AKHIR ( PULL)</th>
                         <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[10%] uppercase">TOTAL PERJALANAN</th>
-                        <th class="px-1 py-1 text-center bg-slate-300/70 w-[6.5%] uppercase">KM/L</th>
+                        <th class="px-1 py-1 text-center bg-slate-300/70 w-[6.5%] uppercase">ESTMASIN BBM</th>
                     </tr>
                 </thead>
                 <tbody id="km-perjalanan-body" class="divide-y divide-slate-200 bg-white font-medium text-[9px]">
@@ -152,17 +152,17 @@
     </div>
 
     <!-- FLOATING ACTION MENU -->
-    <div id="floating-action-menu" class="fixed bottom-3 right-3 z-50 bg-slate-900/90 backdrop-blur p-1.5 rounded-xl border border-slate-600 shadow-xl flex items-center gap-2">
-        <button onclick="window.location.href='index.html'" class="bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs py-1.5 px-3 rounded-lg shadow transition flex items-center gap-1 cursor-pointer">
+    <div id="floating-action-menu" class="fixed bottom-3 right-3 z-50 flex items-center gap-1.5">
+        <button onclick="window.location.href='oat_jo.html'" class="bg-slate-700 hover:bg-slate-600 text-white font-bold text-[10px] py-1 px-2 rounded shadow transition flex items-center gap-1 cursor-pointer">
             HOME
         </button>
-        <button onclick="exportToExcel()" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs py-1.5 px-3 rounded-lg shadow transition flex items-center gap-1 cursor-pointer">
-            EXCEL (.XLSX)
+        <button onclick="exportToExcel()" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-[10px] py-1 px-2 rounded shadow transition flex items-center gap-1 cursor-pointer">
+            EXCEL
         </button>
-        <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs py-1.5 px-3 rounded-lg shadow transition flex items-center gap-1 cursor-pointer">
+        <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-[10px] py-1 px-2 rounded shadow transition flex items-center gap-1 cursor-pointer">
             PRINT
         </button>
-        <button onclick="simpanSemuaKeSupabase()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-1.5 px-3.5 rounded-lg shadow-md transition flex items-center gap-1 ring-2 ring-emerald-400 animate-pulse hover:animate-none cursor-pointer">
+        <button onclick="simpanSemuaKeSupabase()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px] py-1 px-2.5 rounded shadow transition flex items-center gap-1 ring-1 ring-emerald-400 cursor-pointer">
             SAVE
         </button>
     </div>
@@ -1149,7 +1149,7 @@
         try {
             await simpanKmPerjalananTanpaDuplikat();
 
-            alert("✅ Sukses menyimpan KM Perjalanan Unit!");
+            alert("✅ Sukses menyimpan ");
             await fetchAllData();
 
         } catch (err) {
