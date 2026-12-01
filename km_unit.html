@@ -710,12 +710,21 @@
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 3
             });
-            return `${formattedNum} L`;
+            return `${formattedNum} KL`;
         };
 
+        const listCache = Array.isArray(cacheDataBaris) ? cacheDataBaris : [];
+
         const cariDiDataPengiriman = (tr, dbId, nopol, tanggal) => {
+            const byCache = listCache.find(item => String(item?.dbId) === String(dbId));
+            if (byCache) {
+                return {
+                    ...byCache,
+                    jumlah_masuk: byCache.jumlah_masuk ?? byCache.qty ?? ''
+                };
+            }
+
             const sumber =
-                (Array.isArray(typeof cacheDataBaris !== 'undefined' && cacheDataBaris) && cacheDataBaris.length > 0 && cacheDataBaris) ||
                 (typeof data_pengiriman !== 'undefined' && data_pengiriman) ||
                 window.data_pengiriman ||
                 null;
@@ -733,16 +742,6 @@
             }
 
             if (Array.isArray(sumber)) {
-                const byDbId = sumber.find(item =>
-                    String(item?.dbId ?? '') === String(dbId)
-                );
-                if (byDbId) {
-                    return {
-                        ...byDbId,
-                        jumlah_masuk: byDbId.jumlah_masuk ?? byDbId.qty ?? ''
-                    };
-                }
-
                 if (pengirimanId) {
                     const byPengirimanId = sumber.find(item =>
                         String(item?.id ?? item?.pengiriman_id ?? '') === String(pengirimanId)
@@ -789,12 +788,11 @@
                 '-';
 
             const rawJumlahMasuk =
-                tr.dataset.jumlahMasuk ||
-                tr.dataset.jumlah_masuk ||
-                recordPengiriman?.jumlah_masuk ??
-                recordPengiriman?.qty ??
-                recordPengiriman?.jumlahMasuk ??
-                '';
+                tr.dataset.jumlahMasuk !== undefined && tr.dataset.jumlahMasuk !== ''
+                    ? tr.dataset.jumlahMasuk
+                    : (tr.dataset.jumlah_masuk !== undefined && tr.dataset.jumlah_masuk !== ''
+                        ? tr.dataset.jumlah_masuk
+                        : (recordPengiriman?.jumlah_masuk ?? recordPengiriman?.qty ?? recordPengiriman?.jumlahMasuk ?? ''));
             const jumlah = formatJumlahMasuk(rawJumlahMasuk);
 
             const catatan =
