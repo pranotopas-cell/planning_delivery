@@ -118,6 +118,13 @@
         .no-so-supplier-display { font-size: 8.5px; font-weight: bold; color: #004080; background: #eef2f7; border: 1px dashed #9bc0e6; border-radius: 2px; padding: 2px; margin-top: 2px; word-break: break-all; min-height: 14px; outline: none; cursor: text; }
         .no-do-supplier-display { font-size: 8.5px; font-weight: bold; color: #1e7e34; background: #e6f4ea; border: 1px dashed #a8dab5; border-radius: 2px; padding: 2px; margin-top: 2px; word-break: break-all; min-height: 14px; outline: none; cursor: text; }
 
+        [contenteditable="true"][placeholder]:empty::before {
+            content: attr(placeholder);
+            color: #9aa0a6;
+            font-weight: normal;
+            pointer-events: none;
+        }
+
         .no-rangka-display { font-size: 8.5px; font-weight: bold; color: #bd2130 ; background: #e9ecef; border-radius: 2px; padding: 1px 2px; margin-top: 2px; word-break: break-all; }
         .action-cell { display: flex; gap: 3px; justify-content: center; align-items: center; height: 100%; }
         .btn-add, .btn-del { border: 1px solid #ced4da; background: #fff; border-radius: 3px; width: 24px; height: 24px; cursor: pointer; font-size: 16px; font-weight: bold; color: var(--primary); display: flex; align-items: center; justify-content: center; }
@@ -458,6 +465,20 @@
         
         function getDisplayDateRange() {
             const now = getWIBDate();
+            const selectedRange = getSelectedDateRange();
+            const isCurrentMonth = selectedRange.start.slice(0, 7) === `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+            if (!isCurrentMonth) {
+                const [y, m] = selectedRange.start.split('-').map(Number);
+                const lastDay = new Date(y, m, 0).getDate();
+                return {
+                    startObj: new Date(y, m - 1, 1),
+                    endObj: new Date(y, m - 1, lastDay),
+                    start: selectedRange.start,
+                    end: selectedRange.end
+                };
+            }
+
             const startObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 3);
             const endObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7);
         
@@ -475,9 +496,9 @@
             const now = getWIBDate();
             const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         
-            // Hitung H-3 dan H+7 dari hari ini (WIB)
-            const startObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 3);
-            const endObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7);
+            const range = getDisplayDateRange();
+            const startObj = range.startObj;
+            const endObj = range.endObj;
         
             const toIsoDate = (dObj) => {
                 const y = dObj.getFullYear();
@@ -486,8 +507,8 @@
                 return `${y}-${m}-${day}`;
             };
         
-            const startIso = toIsoDate(startObj);
-            const endIso = toIsoDate(endObj);
+            const startIso = range.start;
+            const endIso = range.end;
         
             const displayDates = [];
             let curDate = new Date(startObj.getFullYear(), startObj.getMonth(), startObj.getDate());
@@ -508,7 +529,7 @@
         
             displayDates.forEach(dateStr => {
                 const dayRows = data ? data.filter(r => r.tanggal === dateStr) : [];
-                const finalRows = dayRows.length > 0 ? dayRows : [{ seller: '', supplier: '', jumlah_masuk: '', delivery_to: '', no_sj: '', lokasi: '', nopol: '', sopir: '', jumlah_keluar: '', status: '' }];
+                const finalRows = dayRows.length > 0 ? dayRows : [{ seller: '', no_po_customer: '', supplier: '', no_so: '', no_do: '', jumlah_masuk: '', delivery_to: '', no_sj: '', lokasi: '', nopol: '', sopir: '', jumlah_keluar: '', status: '' }];
                 finalRows.forEach((item, i) => {
                     const tr = createRow(dateStr, item, i, finalRows.length, todayStr);
                     tbody.appendChild(tr);
@@ -530,15 +551,16 @@
 
             const noRangka = getNoRangka(item.nopol);
 
-            // Ambil nilai no_so dan no_do dari kolom tabel data_pengiriman
-            let initialSo = item.no_so || '';
-            let initialDo = item.no_do || '';
+            // Ambil nilai no_po, no_so, dan no_do dari kolom tabel data_pengiriman
+            let initialPo = item.no_po_customer || item.no_po || '';
+            let initialSo = item.no_so || item.no_so_supplier || '';
+            let initialDo = item.no_do || item.no_do_supplier || '';
 
             tr.innerHTML = `
                 ${dateHtml}
                 <td>
                     <div contenteditable="true" class="cell-data cell-seller">${item.seller || ''}</div>
-                    <div contenteditable="true" class="cell-data cell-po no-po-display" placeholder="NO PO">${item.no_po_customer || ''}</div>
+                    <div contenteditable="true" class="cell-data cell-po no-po-display" placeholder="NO PO">${initialPo}</div>
                 </td>
                 <td>
                     <div contenteditable="true" class="cell-data cell-supplier">${item.supplier || ''}</div>
@@ -823,7 +845,10 @@
             rows.forEach(r => {
                 const tanggal = r.dataset.tgl;
                 const seller = r.querySelector('.cell-seller').innerText.trim();
+                const no_po_customer = (r.querySelector('.cell-po')?.innerText || '').trim();
                 const supplier = r.querySelector('.cell-supplier').innerText.trim();
+                const no_so = (r.querySelector('.no-so-supplier-display')?.innerText || '').trim();
+                const no_do = (r.querySelector('.no-do-supplier-display')?.innerText || '').trim();
                 const jumlah_masuk = parseFloat(r.querySelector('.cell-in').innerText) || null;
                 const delivery_to = r.querySelector('.cell-to').innerText.trim();
                 const no_sj = r.querySelector('.cell-sj').innerText.trim();
@@ -834,8 +859,8 @@
                 const status = r.querySelector('.cell-status').innerText.trim();
                 const no_rangka = getNoRangka(nopol);
         
-                if (seller || supplier || jumlah_masuk || delivery_to || no_sj || lokasi || nopol || sopir || jumlah_keluar || status) {
-                    records.push({ tanggal, seller, supplier, jumlah_masuk, delivery_to, no_sj, lokasi, nopol, sopir, jumlah_keluar, status, no_rangka });
+                if (seller || no_po_customer || supplier || no_so || no_do || jumlah_masuk || delivery_to || no_sj || lokasi || nopol || sopir || jumlah_keluar || status) {
+                    records.push({ tanggal, seller, no_po_customer, supplier, no_so, no_do, jumlah_masuk, delivery_to, no_sj, lokasi, nopol, sopir, jumlah_keluar, status, no_rangka });
                 }
             });
         
@@ -864,9 +889,9 @@
             }
         }
         
-                function closeWaModal() { 
-                    document.getElementById('waModal').style.display = 'none'; 
-                }
+        function closeWaModal() { 
+            document.getElementById('waModal').style.display = 'none'; 
+        }
 
         function openWaModal() {
             const sekarang = getWIBDate();
