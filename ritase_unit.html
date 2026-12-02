@@ -110,7 +110,7 @@
                 </div>
 
                 <div class="flex items-center gap-1 no-print">
-                    <button type="button" onclick="window.location.href='oat.html'"
+                    <button type="button" onclick="window.location.href='oat_jo.html'"
                         class="bg-slate-700 hover:bg-slate-600 text-white font-bold text-[10px] py-1 px-2.5 rounded shadow-2xs transition cursor-pointer">
                         HOME
                     </button>
@@ -128,17 +128,17 @@
                 <thead class="bg-slate-900 text-white uppercase tracking-wider text-[7.5px]">
                     <tr>
                         <th class="p-0.5 text-center w-[5%]">TANGGAL</th>
-                        <th class="p-0.5 w-[11%]">SHIP TO</th>
+                        <th class="p-0.5 w-[18%]">SHIP TO</th>
                         <th class="p-0.5 w-[14%]">DESTINATION</th>
                         <th class="p-0.5 text-center w-[5%]">QUANTITY</th>
-                        <th class="p-0.5 w-[9%]">DRIVER</th>
-                        <th class="p-0.5 w-[9%]">HELPER</th>
+                        <th class="p-0.5 w-[8%]">DRIVER</th>
+                        <th class="p-0.5 w-[8%]">HELPER</th>
                         <th class="p-0.5 text-center w-[5%]">PER TANKI</th>
                         <th class="p-0.5 text-center w-[5%]">PER LITER</th>
-                        <th class="p-0.5 text-right w-[6.5%]">PREMI DRIVER</th>
-                        <th class="p-0.5 text-right w-[6.5%]">PREMI HELPER</th>
-                        <th class="p-0.5 text-right w-[6.5%]">UANG MAKAN DRIVER</th>
-                        <th class="p-0.5 text-right w-[6.5%]">UANG MAKAN HELPER</th>
+                        <th class="p-0.5 text-right w-[6%]">PREMI DRIVER</th>
+                        <th class="p-0.5 text-right w-[6%]">PREMI HELPER</th>
+                        <th class="p-0.5 text-right w-[6%]">UANG MAKAN DRIVER</th>
+                        <th class="p-0.5 text-right w-[6%]">UANG MAKAN HELPER</th>
                         <th class="p-0.5 text-center w-[5%]">MINYAK (LITER)</th>
                         <th class="p-0.5 text-right w-[6%]">JUMLAH (RP)</th>
                         <th class="p-0.5 text-right font-bold w-[7.5%]">LABA BERSIH</th>
@@ -172,7 +172,7 @@
 
     <!-- FLOATING ACTION MENU -->
     <div id="floating-action-menu" class="fixed bottom-3 right-3 z-50 bg-slate-900/90 backdrop-blur p-1.5 rounded-xl border border-slate-600 shadow-xl flex items-center gap-2">
-        <button type="button" onclick="window.location.href='oat.html'"
+        <button type="button" onclick="window.location.href='oat_jo.html'"
             class="bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs py-1.5 px-3 rounded-lg shadow transition cursor-pointer">
             HOME
         </button>
@@ -214,6 +214,40 @@
         const cleaned = (str || '').replace(/\s+/g, '').toUpperCase();
         if (cleaned === "KH8743GH") return "KH8734GH";
         return cleaned;
+    }
+
+    function matchesPeriodeMaster(m, tahun, bulanIdx, periodeStr) {
+        const rawVal = m.periode || m.tanggal || m.created_at;
+        if (!rawVal) return true;
+
+        const strVal = String(rawVal).trim();
+        if (strVal.includes(periodeStr)) return true;
+
+        const bulanAngka = String(bulanIdx + 1);
+        const bulan2Digit = bulanAngka.padStart(2, '0');
+        const namaBulan = [
+            "januari", "februari", "maret", "april", "mei", "juni",
+            "juli", "agustus", "september", "oktober", "november", "desember"
+        ][bulanIdx];
+
+        const lowerVal = strVal.toLowerCase();
+        if (lowerVal.includes(namaBulan) && lowerVal.includes(String(tahun))) return true;
+
+        const parsedDate = new Date(strVal);
+        if (!Number.isNaN(parsedDate.getTime())) {
+            const y = parsedDate.getFullYear();
+            const mNum = String(parsedDate.getMonth() + 1).padStart(2, '0');
+            if (`${y}-${mNum}` === periodeStr) return true;
+        }
+
+        const slashMatch = strVal.match(/^(\d{1,2})[\/\-](\d{4})$/);
+        if (slashMatch) {
+            const mm = slashMatch[1].padStart(2, '0');
+            const yyyy = slashMatch[2];
+            if (`${yyyy}-${mm}` === periodeStr) return true;
+        }
+
+        return strVal.includes(`${tahun}-${bulanAngka}`) || strVal.includes(`${bulan2Digit}/${tahun}`);
     }
 
     function inisialisasiTanggalCetak() {
@@ -303,195 +337,218 @@
     }
 
     async function fetchDeliveryData() {
-        const tbody = document.getElementById('ritase-unit-body');
-        const tfoot = document.getElementById('ritase-unit-foot');
-        tbody.innerHTML = `<tr><td colspan="15" class="text-center py-3 text-slate-500 italic animate-pulse">Memuat data aktual dari Supabase...</td></tr>`;
-        tfoot.innerHTML = "";
+    const tbody = document.getElementById('ritase-unit-body');
+    const tfoot = document.getElementById('ritase-unit-foot');
+    tbody.innerHTML = `<tr><td colspan="15" class="text-center py-3 text-slate-500 italic animate-pulse">Memuat data aktual dari Supabase...</td></tr>`;
+    tfoot.innerHTML = "";
 
-        masterDataList = [];
-        ritaseRowsData = [];
+    masterDataList = [];
+    ritaseRowsData = [];
 
+    try {
+        const tahun = 2026;
+        const bulanDipilih = parseInt(document.getElementById('filter-bulan').value, 10);
+        const stringBulan = String(bulanDipilih + 1).padStart(2, '0');
+        const periodeStr = `${tahun}-${stringBulan}`;
+
+        const tanggalAwal = `${tahun}-${stringBulan}-01`;
+        const hariTerakhir = new Date(tahun, bulanDipilih + 1, 0).getDate();
+        const tanggalEnding = `${tahun}-${stringBulan}-${String(hariTerakhir).padStart(2, '0')}`;
+
+        document.getElementById('periode-text').innerText = `(${tanggalAwal} s/d ${tanggalEnding})`;
+
+        // 1. Ambil Master OAT
+        let allMasterOat = [];
         try {
-            const tahun = 2026;
-            const bulanDipilih = parseInt(document.getElementById('filter-bulan').value, 10);
-            const stringBulan = String(bulanDipilih + 1).padStart(2, '0');
-            const periodeStr = `${tahun}-${stringBulan}`;
+            const { data: master_oat, error: errMaster } = await supabaseBaru
+                .from('master_oat')
+                .select('*')
+                .order('id', { ascending: true });
 
-            const tanggalAwal = `${tahun}-${stringBulan}-01`;
-            const hariTerakhir = new Date(tahun, bulanDipilih + 1, 0).getDate();
-            const tanggalEnding = `${tahun}-${stringBulan}-${String(hariTerakhir).padStart(2, '0')}`;
-
-            document.getElementById('periode-text').innerText = `(${tanggalAwal} s/d ${tanggalEnding})`;
-
-            // 1. Ambil Master OAT
-            try {
-                const { data: master_oat, error: errMaster } = await supabaseBaru
-                    .from('master_oat')
-                    .select('*')
-                    .order('id', { ascending: true });
-
-                if (!errMaster && master_oat) {
-                    masterDataList = master_oat.filter(m => {
-                        if (!m.tanggal && !m.created_at && !m.periode) return true;
-                        const tglCek = m.periode || m.tanggal || m.created_at;
-                        return String(tglCek).includes(periodeStr);
-                    });
-                    if (masterDataList.length === 0) masterDataList = master_oat;
-                }
-            } catch (e) {
-                console.error("Gagal memuat master_oat:", e);
+            if (!errMaster && master_oat) {
+                allMasterOat = master_oat;
+                masterDataList = master_oat.filter(m =>
+                    matchesPeriodeMaster(m, tahun, bulanDipilih, periodeStr)
+                );
+                if (masterDataList.length === 0) masterDataList = master_oat;
             }
-
-            // 2. Ambil Data Pengiriman
-            const { data: raw_pengiriman, error } = await _supabase
-                .from('data_pengiriman')
-                .select('id, tanggal, supplier, delivery_to, no_sj, lokasi, nopol, jumlah_masuk, sopir')
-                .gte('tanggal', tanggalAwal)
-                .lte('tanggal', tanggalEnding)
-                .order('tanggal', { ascending: true });
-
-            if (error) throw error;
-
-            const data_pengiriman = (raw_pengiriman || []).filter(item => {
-                const npClean = cleanNopol(item.nopol);
-                return allowedNopolList.some(target => cleanNopol(target) === npClean);
-            });
-
-            populateDropdownNopol(data_pengiriman);
-
-            // 3. Ambil Data BBM & Losis tersimpan
-            let { data: bbmLosisSaved } = await _supabase.from('bbm_losis').select('*');
-            const mapBbmLosis = {};
-            if (bbmLosisSaved) {
-                bbmLosisSaved.forEach(item => { mapBbmLosis[item.id_pengiriman] = item; });
-            }
-
-            const localHargaBbm = parseFloat(localStorage.getItem('master_harga_bbm')) || 0;
-
-            ritaseRowsData = data_pengiriman.map(row => {
-                const dbId = row.id;
-                const qty = parseFloat(row.jumlah_masuk) || 0;
-                const npClean = cleanNopol(row.nopol);
-                const matchedNopol = allowedNopolList.find(target => cleanNopol(target) === npClean);
-                const textNopol = matchedNopol || (row.nopol || '').trim().toUpperCase();
-
-                const rawSopir = (row.sopir || '').trim();
-                const supplierText = (row.supplier || '').trim();
-                const tujuanStr = (row.delivery_to || '').trim().toLowerCase();
-                const lokasiStr = (row.lokasi || '').trim().toLowerCase();
-                const isDuaOrang = /[\/,]|(&)|( dan )/i.test(rawSopir);
-                const saved = mapBbmLosis[dbId] || {};
-
-                let isHariMinggu = false;
-                if (row.tanggal) {
-                    const tglObj = new Date(row.tanggal);
-                    if (tglObj.getDay() === 0) isHariMinggu = true;
-                }
-
-                let match = masterDataList.find(m => {
-                    if (!m.lokasi) return false;
-                    const matchTujuan = tujuanStr.includes((m.tujuan || '').toLowerCase()) || (m.tujuan || '').toLowerCase().includes(tujuanStr);
-                    const matchQty = qty === (parseFloat(m.qty) || 0);
-                    const matchLokasi = lokasiStr.includes((m.lokasi || '').toLowerCase()) || (m.lokasi || '').toLowerCase().includes(lokasiStr);
-                    return matchTujuan && matchQty && matchLokasi;
-                });
-
-                if (!match) {
-                    match = masterDataList.find(m => {
-                        const matchTujuan = tujuanStr.includes((m.tujuan || '').toLowerCase()) || (m.tujuan || '').toLowerCase().includes(tujuanStr);
-                        const matchQty = qty === (parseFloat(m.qty) || 0);
-                        return matchTujuan && matchQty && (!m.lokasi || m.lokasi === '');
-                    });
-                }
-
-                const perLiterVal = match ? (parseFloat(match.oat) || 0) : 0;
-                const totalOatVal = perLiterVal * qty * 1000;
-
-                let premS = 0, premH = 0, umS = 0, umH = 0, lembur = 0, portal = 0, bbmAuto = 0;
-                if (match) {
-                    const mPremS = parseFloat(match.premi_sopir) || 0;
-                    const mPremH = parseFloat(match.premi_helper) || 0;
-                    const mUmS = parseFloat(match.um_sopir) || 0;
-                    const mUmH = parseFloat(match.um_helper) || 0;
-                    const jarak = parseFloat(match.jarak) || 0;
-
-                    if (isDuaOrang) {
-                        premS = mPremS;
-                        premH = mPremH;
-                        umS = mUmS;
-                        umH = mUmH;
-                    } else {
-                        premS = mPremS + mPremH;
-                        premH = 0;
-                        umS = mUmS;
-                        umH = 0;
-                    }
-
-                    lembur = (saved.lembur !== undefined && saved.lembur !== null)
-                        ? (parseFloat(saved.lembur) || 0)
-                        : (isHariMinggu ? (parseFloat(match.lembur) || 0) : 0);
-
-                    portal = (saved.portal !== undefined && saved.portal !== null)
-                        ? (parseFloat(saved.portal) || 0)
-                        : (parseFloat(match.portal) || 0);
-
-                    if (qty === 5 || qty === 4 || qty === 8) {
-                        bbmAuto = jarak / 6;
-                    } else {
-                        bbmAuto = jarak / 4.5;
-                    }
-                } else {
-                    lembur = (saved.lembur !== undefined && saved.lembur !== null) ? (parseFloat(saved.lembur) || 0) : 0;
-                    portal = (saved.portal !== undefined && saved.portal !== null) ? (parseFloat(saved.portal) || 0) : 0;
-                }
-
-                const losisLtr = (saved.losis !== undefined && saved.losis !== null) ? (parseFloat(saved.losis) || 0) : 0;
-                const totalBiayaLosis = losisLtr * 22000;
-
-                const nilaiPph = supplierText.toLowerCase().includes('pan transport') ? totalOatVal * 0.02 : 0;
-
-                const hrgBbm = (saved.harga_bbm !== undefined && saved.harga_bbm !== null && parseFloat(saved.harga_bbm) > 0)
-                    ? parseFloat(saved.harga_bbm)
-                    : localHargaBbm;
-
-                const bbmLtr = (saved.bbm_ltr_manual !== undefined && saved.bbm_ltr_manual !== null && saved.bbm_ltr_manual !== '')
-                    ? (parseFloat(saved.bbm_ltr_manual) || 0)
-                    : bbmAuto;
-
-                const bbmRp = bbmLtr * hrgBbm;
-                const labaBersihVal = totalOatVal - bbmRp - premS - premH - umS - umH - lembur - portal - totalBiayaLosis - nilaiPph;
-
-                const pemisah = rawSopir.split(/[\/,]|(&)|( dan )/i);
-                const driverNama = pemisah[0] ? pemisah[0].trim().toUpperCase() : "-";
-                const helperNama = pemisah[1] ? pemisah[1].trim().toUpperCase() : "-";
-
-                return {
-                    tanggal: row.tanggal,
-                    nopol: textNopol,
-                    shipTo: supplierText || '-',
-                    destination: row.delivery_to || row.lokasi || '-',
-                    qty,
-                    driver: driverNama,
-                    helper: helperNama,
-                    perTanki: totalOatVal,
-                    perLiter: perLiterVal,
-                    premS,
-                    premH,
-                    umS,
-                    umH,
-                    bbmLtr,
-                    bbmRp,
-                    labaBersih: labaBersihVal
-                };
-            });
-
-            renderTabelRitaseUnit();
-
-        } catch (err) {
-            console.error(err);
-            tbody.innerHTML = `<tr><td colspan="15" class="text-center py-3 text-red-500 font-semibold text-xs">Gagal memuat data: ${err.message}</td></tr>`;
+        } catch (e) {
+            console.error("Gagal memuat master_oat:", e);
         }
+
+        // 2. Ambil Data Pengiriman
+        const { data: raw_pengiriman, error } = await _supabase
+            .from('data_pengiriman')
+            .select('id, tanggal, delivery_to, lokasi, no_sj, nopol, jumlah_masuk, sopir')
+            .gte('tanggal', tanggalAwal)
+            .lte('tanggal', tanggalEnding)
+            .order('tanggal', { ascending: true });
+
+        if (error) throw error;
+
+        const data_pengiriman = (raw_pengiriman || []).filter(item => {
+            const npClean = cleanNopol(item.nopol);
+            return allowedNopolList.some(target => cleanNopol(target) === npClean);
+        });
+
+        populateDropdownNopol(data_pengiriman);
+
+        // 3. Ambil Data BBM & Losis tersimpan
+        let { data: bbmLosisSaved } = await _supabase.from('bbm_losis').select('*');
+        const mapBbmLosis = {};
+        if (bbmLosisSaved) {
+            bbmLosisSaved.forEach(item => { mapBbmLosis[item.id_pengiriman] = item; });
+        }
+
+        const localHargaBbm = parseFloat(localStorage.getItem('master_harga_bbm')) || 0;
+
+        const findMasterMatch = (sourceList, tujuanStr, lokasiStr, qty) => {
+            let found = sourceList.find(m => {
+                if (!m.lokasi) return false;
+                const mTujuan = (m.tujuan || '').toLowerCase().trim();
+                const mLokasi = (m.lokasi || '').toLowerCase().trim();
+                const matchTujuan = !mTujuan || tujuanStr.includes(mTujuan) || mTujuan.includes(tujuanStr);
+                const matchQty = qty === (parseFloat(m.qty) || 0);
+                const matchLokasi = lokasiStr.includes(mLokasi) || mLokasi.includes(lokasiStr);
+                return matchTujuan && matchQty && matchLokasi;
+            });
+
+            if (!found) {
+                found = sourceList.find(m => {
+                    const mTujuan = (m.tujuan || '').toLowerCase().trim();
+                    const matchTujuan = !mTujuan || tujuanStr.includes(mTujuan) || mTujuan.includes(tujuanStr);
+                    const matchQty = qty === (parseFloat(m.qty) || 0);
+                    return matchTujuan && matchQty && (!m.lokasi || m.lokasi === '');
+                });
+            }
+
+            if (!found) {
+                found = sourceList.find(m => {
+                    const mTujuan = (m.tujuan || '').toLowerCase().trim();
+                    const mLokasi = (m.lokasi || '').toLowerCase().trim();
+                    const matchTujuan = mTujuan && (tujuanStr.includes(mTujuan) || mTujuan.includes(tujuanStr));
+                    const matchLokasi = mLokasi && (lokasiStr.includes(mLokasi) || mLokasi.includes(lokasiStr));
+                    return matchTujuan || matchLokasi;
+                });
+            }
+
+            return found;
+        };
+
+        ritaseRowsData = data_pengiriman.map(row => {
+            const dbId = row.id;
+            const qty = parseFloat(row.jumlah_masuk) || 0;
+            const npClean = cleanNopol(row.nopol);
+            const matchedNopol = allowedNopolList.find(target => cleanNopol(target) === npClean);
+            const textNopol = matchedNopol || (row.nopol || '').trim().toUpperCase();
+
+            const rawSopir = (row.sopir || '').trim();
+            const shipToText = (row.delivery_to || '').trim();
+            const destinationText = (row.lokasi || '').trim();
+            const tujuanStr = shipToText.toLowerCase();
+            const lokasiStr = destinationText.toLowerCase();
+            const isDuaOrang = /[\/,]|(&)|( dan )/i.test(rawSopir);
+            const saved = mapBbmLosis[dbId] || {};
+
+            let isHariMinggu = false;
+            if (row.tanggal) {
+                const tglObj = new Date(row.tanggal);
+                if (tglObj.getDay() === 0) isHariMinggu = true;
+            }
+
+            let match = findMasterMatch(masterDataList, tujuanStr, lokasiStr, qty);
+            if (!match && allMasterOat.length > 0) {
+                match = findMasterMatch(allMasterOat, tujuanStr, lokasiStr, qty);
+            }
+
+            const perLiterVal = match ? (parseFloat(match.oat) || 0) : 0;
+            const totalOatVal = perLiterVal * qty * 1000;
+
+            let premS = 0, premH = 0, umS = 0, umH = 0, lembur = 0, portal = 0, bbmAuto = 0;
+            if (match) {
+                const mPremS = parseFloat(match.premi_sopir) || 0;
+                const mPremH = parseFloat(match.premi_helper) || 0;
+                const mUmS = parseFloat(match.um_sopir) || 0;
+                const mUmH = parseFloat(match.um_helper) || 0;
+                const jarak = parseFloat(match.jarak) || 0;
+
+                if (isDuaOrang) {
+                    premS = mPremS;
+                    premH = mPremH;
+                    umS = mUmS;
+                    umH = mUmH;
+                } else {
+                    premS = mPremS + mPremH;
+                    premH = 0;
+                    umS = mUmS;
+                    umH = 0;
+                }
+
+                lembur = (saved.lembur !== undefined && saved.lembur !== null)
+                    ? (parseFloat(saved.lembur) || 0)
+                    : (isHariMinggu ? (parseFloat(match.lembur) || 0) : 0);
+
+                portal = (saved.portal !== undefined && saved.portal !== null)
+                    ? (parseFloat(saved.portal) || 0)
+                    : (parseFloat(match.portal) || 0);
+
+                if (qty === 5 || qty === 4 || qty === 8) {
+                    bbmAuto = jarak / 6;
+                } else {
+                    bbmAuto = jarak / 4.5;
+                }
+            } else {
+                lembur = (saved.lembur !== undefined && saved.lembur !== null) ? (parseFloat(saved.lembur) || 0) : 0;
+                portal = (saved.portal !== undefined && saved.portal !== null) ? (parseFloat(saved.portal) || 0) : 0;
+            }
+
+            const losisLtr = (saved.losis !== undefined && saved.losis !== null) ? (parseFloat(saved.losis) || 0) : 0;
+            const totalBiayaLosis = losisLtr * 22000;
+
+            const nilaiPph = shipToText.toLowerCase().includes('pan transport') ? totalOatVal * 0.02 : 0;
+
+            const hrgBbm = (saved.harga_bbm !== undefined && saved.harga_bbm !== null && parseFloat(saved.harga_bbm) > 0)
+                ? parseFloat(saved.harga_bbm)
+                : localHargaBbm;
+
+            const bbmLtr = (saved.bbm_ltr_manual !== undefined && saved.bbm_ltr_manual !== null && saved.bbm_ltr_manual !== '')
+                ? (parseFloat(saved.bbm_ltr_manual) || 0)
+                : bbmAuto;
+
+            const bbmRp = bbmLtr * hrgBbm;
+            const labaBersihVal = totalOatVal - bbmRp - premS - premH - umS - umH - lembur - portal - totalBiayaLosis - nilaiPph;
+
+            const pemisah = rawSopir.split(/[\/,]|(&)|( dan )/i);
+            const driverNama = pemisah[0] ? pemisah[0].trim().toUpperCase() : "-";
+            const helperNama = pemisah[1] ? pemisah[1].trim().toUpperCase() : "-";
+
+            return {
+                tanggal: row.tanggal,
+                nopol: textNopol,
+                shipTo: shipToText || '-',
+                destination: destinationText || '-',
+                qty,
+                driver: driverNama,
+                helper: helperNama,
+                perTanki: totalOatVal,
+                perLiter: perLiterVal,
+                premS,
+                premH,
+                umS,
+                umH,
+                bbmLtr,
+                bbmRp,
+                labaBersih: labaBersihVal
+            };
+        });
+
+        renderTabelRitaseUnit();
+
+    } catch (err) {
+        console.error(err);
+        tbody.innerHTML = `<tr><td colspan="15" class="text-center py-3 text-red-500 font-semibold text-xs">Gagal memuat data: ${err.message}</td></tr>`;
     }
+}
 
     function renderTabelRitaseUnit() {
         const selectNopolEl = document.getElementById('ritase-select-nopol');
