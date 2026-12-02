@@ -3,106 +3,92 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KM-UNIT</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <title>KM PERJALANAN UNIT</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Supabase JS SDK v2 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <!-- Library SheetJS untuk Export XLSX -->
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <style>
-        /* Mencegah scrollbar horizontal pada layar biasa */
-        html, body {
-            overflow-x: hidden !important;
-            max-width: 100vw;
-        }
 
-        /* Fitur Optimalisasi Tampilan 1 Halaman saat Cetak/Print */
-        @media print {
-            @page {
-                size: landscape;
-                margin: 3mm;
-            }
-            html, body { 
-                background-color: #fff !important; 
-                padding: 0 !important; 
-                margin: 0 !important;
-                font-size: 7.5pt !important;
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-                overflow: visible !important;
-            }
-            #action-header-panel, #floating-action-menu, .no-print { 
-                display: none !important; 
-            }
-            #km-perjalanan-panel { 
-                border: none !important; 
-                box-shadow: none !important; 
-                padding: 0 !important; 
-                margin-bottom: 6px !important;
-                width: 100% !important;
-                max-width: 100% !important;
-                page-break-inside: avoid !important;
-            }
-            .overflow-x-auto { 
-                overflow: visible !important; 
-            }
-            table { 
-                width: 100% !important; 
-                table-layout: fixed !important;
-                border-collapse: collapse !important;
-            }
-            th, td { 
-                padding: 1px !important; 
-                font-size: 6.5pt !important;
-                border: 1px solid #cbd5e1 !important;
-                line-height: 1 !important;
-            }
-            input, select { 
-                border: none !important; 
-                background: transparent !important; 
-                padding: 0 !important;
-                text-align: inherit !important;
-                font-size: 6.5pt !important;
-                height: auto !important;
-            }
-            input::placeholder {
-                color: transparent !important;
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
             }
         }
-        
-        /* Presisi tabel & pemotongan teks agar tidak meluas ke samping */
-        .custom-table {
-            table-layout: fixed;
-            width: 100%;
+    </script>
+    <style>
+        /* Hilangkan panah spinner bawaan input number agar rapi seperti di foto */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
         }
-        .custom-table th, .custom-table td {
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        /* Scrollbar halus untuk tabel responsif */
+        .table-scroll::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        .table-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .table-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .table-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
         }
     </style>
 </head>
-<body class="bg-slate-100 p-1.5 pb-20 space-y-2 transition-all duration-200" id="main-body">
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen">
 
-    <!-- PANEL KM PERJALANAN UNIT KHUSUS -->
-    <div id="km-perjalanan-panel" class="w-full mx-auto bg-white p-2 rounded-lg shadow-sm border border-slate-300 border-t-2 overflow-hidden">
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-1.5 border-b border-slate-200 pb-1 gap-1">
-            <div class="flex flex-wrap items-center gap-2">
-                <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wide flex items-center gap-1">
+    <!-- Container Utama Full-Width seperti Spreadsheet pada Foto -->
+    <div class="w-full min-h-screen bg-white shadow-sm border-b border-slate-200 flex flex-col">
+
+        <!-- TOP HEADER BAR (Persis Gaya Foto Referensi) -->
+        <header class="px-4 py-3 bg-white border-b border-slate-300 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+            
+            <!-- Judul & Subjudul di Kiri -->
+            <div class="flex flex-wrap items-baseline gap-2">
+                <h1 class="text-lg sm:text-[19px] font-extrabold text-[#1e293b] tracking-tight uppercase">
                     KM PERJALANAN UNIT
-                </h3>
-                <span class="text-[8px] text-slate-500 font-medium">(Total Perjalanan = KM Akhir - KM Awal | Sumber Tujuan & Lokasi: data_pengiriman)</span>
+                </h1>
+                <span class="text-xs sm:text-[13px] text-slate-500 font-normal">
+                    (Total Perjalanan = KM Akhir - KM Awal | Sumber Tujuan &amp; Lokasi: data_pengiriman)
+                </span>
+                <!-- Status Sinkronisasi Supabase -->
+                <span id="syncBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                    <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="syncText">Memuat data...</span>
+                </span>
             </div>
 
-            <div class="flex flex-wrap items-center gap-1 no-print">
-                <div class="flex items-center gap-1 bg-slate-100 border border-slate-300 px-1 py-0.5 rounded text-[8.5px]">
-                    <label for="km-filter-bulan" class="font-bold text-slate-700">BULAN:</label>
-                    <select id="km-filter-bulan" onchange="fetchDeliveryData()" class="p-0.5 font-semibold border border-slate-300 rounded bg-white text-[8.5px] focus:outline-none focus:border-blue-500 uppercase">
+            <!-- Kontrol Filter & Tombol WhatsApp di Kanan -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 text-xs">
+                
+                <!-- Filter BULAN -->
+                <div class="flex items-center gap-1.5">
+                    <label for="filterBulan" class="font-bold text-slate-700 uppercase tracking-wide">BULAN:</label>
+                    <select id="filterBulan" class="bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs font-bold text-slate-800 uppercase focus:outline-none focus:border-blue-500 cursor-pointer min-w-[140px]">
+                        <option value="ALL">SEMUA BULAN</option>
                     </select>
                 </div>
 
-                <div class="flex items-center gap-1 bg-slate-100 border border-slate-300 px-1 py-0.5 rounded text-[8.5px]">
-                    <label for="km-filter-nopol" class="font-bold text-slate-700">NOPOL:</label>
-                    <select id="km-filter-nopol" onchange="renderTabelKmPerjalanan()" class="p-0.5 font-bold border border-slate-300 rounded bg-white text-[8.5px] focus:outline-none focus:border-blue-500 uppercase text-blue-900">
+                <!-- Filter NOPOL -->
+                <div class="flex items-center gap-1.5">
+                    <label for="filterNopol" class="font-bold text-slate-700 uppercase tracking-wide">NOPOL:</label>
+                    <select id="filterNopol" class="bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs font-bold text-blue-700 uppercase focus:outline-none focus:border-blue-500 cursor-pointer min-w-[135px]">
                         <option value="ALL">-- ALL UNIT --</option>
                         <option value="KH 8734 GH">KH 8734 GH</option>
                         <option value="KH 8068 GR">KH 8068 GR</option>
@@ -110,1068 +96,824 @@
                     </select>
                 </div>
 
-                <div class="flex items-center gap-1 bg-slate-100 border border-slate-300 px-1 py-0.5 rounded text-[8.5px]">
-                    <label for="km-tgl-dari" class="font-bold text-slate-700">TGL:</label>
-                    <input type="date" id="km-tgl-dari" onchange="renderTabelKmPerjalanan()" class="p-0.5 font-semibold border border-slate-300 rounded bg-white text-[8px] focus:outline-none focus:border-blue-500">
-                    <span class="font-bold text-slate-500">-</span>
-                    <input type="date" id="km-tgl-sampai" onchange="renderTabelKmPerjalanan()" class="p-0.5 font-semibold border border-slate-300 rounded bg-white text-[8px] focus:outline-none focus:border-blue-500">
+                <!-- Filter Rentang Tanggal TGL -->
+                <div class="flex items-center gap-1.5">
+                    <label class="font-bold text-slate-700 uppercase tracking-wide">TGL:</label>
+                    <input type="date" id="filterStartDate" title="Tanggal Awal" class="bg-white border border-slate-300 rounded px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:border-blue-500">
+                    <span class="text-slate-400 font-bold">-</span>
+                    <input type="date" id="filterEndDate" title="Tanggal Akhir" class="bg-white border border-slate-300 rounded px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:border-blue-500">
+                    <button id="btnResetFilter" onclick="resetFilters()" title="Reset Filter" class="px-2 py-1.5 rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-600 font-semibold transition cursor-pointer">
+                        Reset
+                    </button>
                 </div>
 
-                <button type="button" onclick="openWaModalKmPerjalanan()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[8.5px] py-0.5 px-2 rounded shadow-2xs transition flex items-center gap-1 cursor-pointer">
+                <!-- Tombol Refresh Manual -->
+                <button onclick="loadAndMergeData()" title="Tarik ulang dari data_pengiriman" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold transition cursor-pointer flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span>SYNC</span>
+                </button>
+
+                <!-- Tombol Hijau WHATSAPP (Persis Foto Referensi) -->
+                <button onclick="shareToWhatsApp()" class="bg-[#10b981] hover:bg-[#059669] active:scale-[0.98] text-white font-bold text-xs px-3.5 py-1.5 rounded shadow-xs uppercase tracking-wider transition cursor-pointer">
                     WHATSAPP
                 </button>
             </div>
-        </div>
+        </header>
 
-        <div class="w-full overflow-x-auto rounded border border-slate-300">
-            <table class="w-full text-[9px] text-left custom-table" id="tabel-km-perjalanan">
-                <thead class="bg-slate-200 text-slate-900 font-bold border-b border-slate-400 text-[8px] uppercase">
-                    <tr>
-                        <th class="px-1 py-1 text-center border-r border-slate-300 w-[6.5%] uppercase">TANGGAL</th>
-                        <th class="px-1 py-1 text-center border-r border-slate-300 w-[8.5%] uppercase">NOPOL</th>
-                        <th class="px-1 py-1 text-center border-r border-slate-300 w-[14.5%] uppercase">TUJUAN</th>
-                        <th class="px-1 py-1 text-center border-r border-slate-300 w-[12.5%] uppercase">LOKASI</th>
-                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[9.5%] uppercase">KM AWAL ( PULL )</th>
-                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[12.5%] uppercase">KM PENGISIAN</th>
-                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[12.5%] uppercase">KM BONGKAR( LOKASI)</th>
-                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[9.5%] uppercase">KM AKHIR ( PULL)</th>
-                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[10%] uppercase">TOTAL PERJALANAN</th>
-                        <th class="px-1 py-1 text-center bg-slate-300/70 w-[6.5%] uppercase">ESTMASIN BBM</th>
+        <!-- TABEL UTAMA SPREADSHEET STYLE -->
+        <div class="flex-1 overflow-x-auto table-scroll">
+            <table class="w-full border-collapse text-left min-w-[1220px]">
+                <thead>
+                    <tr class="bg-[#dce5f2] border-y border-slate-300 text-[#1e293b] text-[11px] font-extrabold uppercase tracking-wider select-none">
+                        <th class="py-2.5 px-3 text-center border-r border-slate-300/80 w-[76px]">TANGGAL</th>
+                        <th class="py-2.5 px-3 text-center border-r border-slate-300/80 w-[115px]">NOPOL</th>
+                        <th class="py-2.5 px-3 text-left border-r border-slate-300/80 w-[210px]">TUJUAN</th>
+                        <th class="py-2.5 px-3 text-left border-r border-slate-300/80 w-[200px]">LOKASI</th>
+                        <th class="py-2.5 px-3 text-center border-r border-slate-300/80 w-[125px]">KM AWAL ( PULL )</th>
+                        <th class="py-2.5 px-3 text-center border-r border-slate-300/80 w-[165px]">KM PENGISIAN</th>
+                        <th class="py-2.5 px-3 text-center border-r border-slate-300/80 w-[165px]">KM BONGKAR( LOKASI)</th>
+                        <th class="py-2.5 px-3 text-center border-r border-slate-300/80 w-[125px]">KM AKHIR ( PULL)</th>
+                        <th class="py-2.5 px-3 text-center border-r border-slate-300/80 w-[130px]">TOTAL PERJALANAN</th>
+                        <th class="py-2.5 px-3 text-center w-[150px] bg-[#d0def0]">ESTIMASI BBM (KM/L)</th>
                     </tr>
                 </thead>
-                <tbody id="km-perjalanan-body" class="divide-y divide-slate-200 bg-white font-medium text-[9px]">
-                    <tr>
-                        <td colspan="10" class="text-center py-3 text-slate-400 italic text-xs">Memuat data KM perjalanan unit...</td>
-                    </tr>
+                <tbody id="tableBody" class="divide-y divide-slate-200 text-xs text-slate-800 bg-white">
+                    <!-- Baris data dirender lewat JavaScript -->
                 </tbody>
-                <tfoot id="km-perjalanan-foot" class="bg-slate-100 font-bold border-t-2 border-slate-400 text-slate-900 text-[9.5px]">
-                    <!-- Total KM dinamis -->
-                </tfoot>
             </table>
         </div>
+
+        <!-- FOOTER REKAP RINGKASAN -->
+        <footer class="px-4 py-2.5 bg-slate-50 border-t border-slate-300 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex flex-wrap items-center gap-3 text-slate-600">
+                <span>Menampilkan <strong id="footerRowCount" class="text-slate-900">0</strong> perjalanan</span>
+                <span class="hidden sm:inline text-slate-300">|</span>
+                <span class="text-[11px] text-slate-500">
+                    Rumus BBM: <strong>KH 8734 GH</strong> (&divide; 4,5) &bull; <strong>L 9761 UJ</strong> &amp; <strong>KH 8068 GR</strong> (&divide; 6)
+                </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-4">
+                <div>
+                    <span class="text-slate-500 font-semibold uppercase mr-1">Total Perjalanan:</span>
+                    <span id="footerTotalKm" class="font-extrabold text-red-600 text-sm">0 km</span>
+                </div>
+                <div>
+                    <span class="text-slate-500 font-semibold uppercase mr-1">Total Estimasi BBM:</span>
+                    <span id="footerTotalBbm" class="font-extrabold text-blue-700 text-sm">0,00 L</span>
+                </div>
+            </div>
+        </footer>
     </div>
 
-    <!-- FLOATING ACTION MENU -->
-    <div id="floating-action-menu" class="fixed bottom-3 right-3 z-50 flex items-center gap-1.5">
-        <button onclick="window.location.href='oat_jo.html'" class="bg-slate-700 hover:bg-slate-600 text-white font-bold text-[10px] py-1 px-2 rounded shadow transition flex items-center gap-1 cursor-pointer">
-            HOME
-        </button>
-        <button onclick="exportToExcel()" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-[10px] py-1 px-2 rounded shadow transition flex items-center gap-1 cursor-pointer">
-            EXCEL
-        </button>
-        <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-[10px] py-1 px-2 rounded shadow transition flex items-center gap-1 cursor-pointer">
-            PRINT
-        </button>
-        <button onclick="simpanSemuaKeSupabase()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px] py-1 px-2.5 rounded shadow transition flex items-center gap-1 ring-1 ring-emerald-400 cursor-pointer">
-            SAVE
-        </button>
+    <!-- TOAST NOTIFICATION -->
+    <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden items-center gap-2 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-lg border border-slate-700">
+        <span id="toastMessage">Tersimpan</span>
     </div>
 
     <script>
-    const SUPABASE_URL = 'https://ntaectphgoelmhzrkatp.supabase.co';
-    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im50YWVjdHBoZ29lbG1oenJrYXRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI1NzExNDYsImV4cCI6MjA4ODE0NzE0Nn0.-8E98wpkzHBARRhW6PKhBtf2XKhWFjq7idAzw9jlcKg';
-    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        // =========================================================================
+        // 1. KONFIGURASI DUA SUPABASE
+        // =========================================================================
 
-    const SB_URL = "https://qnamtickoteyvydayyor.supabase.co";
-    const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFuYW10aWNrb3RleXZ5ZGF5eW9yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4OTU2MzksImV4cCI6MjA5MzQ3MTYzOX0.VAeN0JVnz4WNPzY5NTGmtGeHD-Da_qkCvy84ZDYZNHo";
-    const supabaseBaru = supabase.createClient(SB_URL, SB_KEY);
+        // Supabase Sumber: data_pengiriman
+        const SB_URL = "https://qnamtickoteyvydayyor.supabase.co";
+        const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFuYW10aWNrb3RleXZ5ZGF5eW9yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4OTU2MzksImV4cCI6MjA5MzQ3MTYzOX0.VAeN0JVnz4WNPzY5NTGmtGeHD-Da_qkCvy84ZDYZNHo";
+        const supabaseBaru = window.supabase.createClient(SB_URL, SB_KEY);
 
-    let cacheDataBaris = [];
-    let mapPengisianHarianBbm = {};
-    let mapKmUnit = {};
-    let mapKmPerLiterUnit = {};
-    let mapKmPerjalananSaved = {};
-    let currentPeriodeStr = "";
+        // Supabase Penyimpanan: km_perjalanan_unit
+        const SUPABASE_URL = 'https://ntaectphgoelmhzrkatp.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im50YWVjdHBoZ29lbG1oenJrYXRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI1NzExNDYsImV4cCI6MjA4ODE0NzE0Nn0.-8E98wpkzHBARRhW6PKhBtf2XKhWFjq7idAzw9jlcKg';
+        const _supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const allowedNopolList = ["KH 8734 GH", "KH 8068 GR", "L 9761 UJ"];
+        const LOCAL_BACKUP_KEY = 'km_perjalanan_unit_backup_v1';
+        let allTripRows = [];
+        let saveTimers = {};
 
-    const porsiUnitConfigs = [
-        { nopol: "KH 8734 GH", kapasitas: 10000, rasioKmLiter: 4.5, labelJarak: "BBM/JARAK" },
-        { nopol: "L 9761 UJ",  kapasitas: 8000,  rasioKmLiter: 6,   labelJarak: "BBM/JARAK" },
-        { nopol: "KH 8068 GR", kapasitas: 5000,  rasioKmLiter: 6,   labelJarak: "JARAK" }
-    ];
+        // =========================================================================
+        // 2. LOGIKA PERHITUNGAN KM & KM/L
+        // =========================================================================
 
-    function getPembagiKmPerLiter(nopolClean) {
-        const np = cleanNopol(nopolClean);
-        if (np === "KH8734GH" || np === "KH9734GH") return 4.5;
-        if (np === "KH8068GH" || np === "KH8068GR") return 6;
-        if (np === "L9761UJ") return 6;
-        return 0;
-    }
-
-    function hitungKmPerLiter(nopolClean, totalKm) {
-        const pembagi = getPembagiKmPerLiter(nopolClean);
-        const km = parseFloat(totalKm) || 0;
-        if (!pembagi || km === 0) return 0;
-        return km / pembagi;
-    }
-
-    function formatKmPerLiter(num) {
-        const val = parseFloat(num) || 0;
-        return val.toLocaleString('id-ID', {
-            minimumFractionDigits: 1,
-            maximumFractionDigits: 2
-        });
-    }
-
-    function formatKmTanpaKoma(num) {
-        return new Intl.NumberFormat('id-ID', {
-            maximumFractionDigits: 0
-        }).format(Math.round(num || 0));
-    }
-
-    function formatDate(dateStr) {
-        if (!dateStr) return '-';
-        try {
-            const d = new Date(dateStr);
-            return d.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit' });
-        } catch { return dateStr; }
-    }
-
-    function cleanNopol(str) {
-        const cleaned = (str || '').replace(/\s+/g, '').toUpperCase();
-        // Normalisasi typo umum KH8743GH -> KH8734GH agar tetap terhubung ke unit 10.000L
-        if (cleaned === "KH8743GH") return "KH8734GH";
-        return cleaned;
-    }
-
-    function parseKmNumber(val) {
-        if (val === null || val === undefined || val === '') return 0;
-        if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
-        const cleaned = String(val).trim().replace(/\s+/g, '');
-        if (cleaned === '') return 0;
-        const normalized = /^\d{1,3}(\.\d{3})+$/.test(cleaned)
-            ? cleaned.replace(/\./g, '')
-            : cleaned.replace(',', '.');
-        const num = Number(normalized);
-        return Number.isFinite(num) ? num : 0;
-    }
-
-    function ekstrakTanggalIso(tglStr) {
-        if (!tglStr) return '';
-        const match = String(tglStr).match(/\d{4}-\d{2}-\d{2}/);
-        return match ? match[0] : String(tglStr).slice(0, 10);
-    }
-
-    function buildKmMatchKey(tanggal, nopol, tujuan = '') {
-        const tglKey = ekstrakTanggalIso(tanggal);
-        const npKey = cleanNopol(nopol);
-        const tujKey = String(tujuan || '').trim().toUpperCase().replace(/\s+/g, ' ');
-        return `${tglKey}|${npKey}|${tujKey}`;
-    }
-
-    function buildKmFallbackKey(tanggal, nopol) {
-        const tglKey = ekstrakTanggalIso(tanggal);
-        const npKey = cleanNopol(nopol);
-        return `${tglKey}|${npKey}`;
-    }
-
-    function getSavedKmRecord(barisOrId) {
-        const baris = (typeof barisOrId === 'object' && barisOrId !== null)
-            ? barisOrId
-            : cacheDataBaris.find(b => String(b.dbId) === String(barisOrId));
-
-        if (!baris) return {};
-
-        const exactKey = buildKmMatchKey(baris.tanggal, baris.nopol, baris.tujuan);
-        if (mapKmPerjalananSaved[exactKey]) return mapKmPerjalananSaved[exactKey];
-
-        const fallbackKey = buildKmFallbackKey(baris.tanggal, baris.nopol);
-        return mapKmPerjalananSaved[fallbackKey] || {};
-    }
-
-    function inisialisasiDropdownBulan() {
-        const kmBulan = document.getElementById('km-filter-bulan');
-        if (!kmBulan) return;
-        kmBulan.innerHTML = '';
-
-        const namaBulanIndo = ["JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI", "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"];
-        const hariIni = new Date();
-        const bulanAktif = hariIni.getMonth();
-        const tahunSkarang = 2026;
-
-        for (let i = 0; i < 12; i++) {
-            const label = `${namaBulanIndo[i]} ${tahunSkarang}`;
-            const kmOpt = document.createElement('option');
-            kmOpt.value = i;
-            kmOpt.innerText = label;
-            if (i === bulanAktif) kmOpt.selected = true;
-            kmBulan.appendChild(kmOpt);
+        function normalizeNopol(nopol) {
+            return String(nopol || '').replace(/\s+/g, '').toUpperCase().trim();
         }
-    }
 
-    function sinkronBulanKeUtama(val) {
-        const kmBulan = document.getElementById('km-filter-bulan');
-        if (kmBulan && kmBulan.value !== String(val)) {
-            kmBulan.value = String(val);
-        }
-        fetchDeliveryData();
-    }
+        /**
+         * Logika KM/L sesuai instruksi:
+         * - KH 8734 GH -> total km dibagi 4,5
+         * - L 9761 UJ dan KH 8068 GR -> total km dibagi 6
+         */
+        function hitungKmPerLiter(nopol, totalPerjalanan) {
+            const clean = normalizeNopol(nopol);
+            const km = parseFloat(totalPerjalanan) || 0;
 
-    async function fetchAllData() {
-        await fetchDeliveryData();
-    }
+            let pembagi = 6;
+            let labelPembagi = '÷ 6';
+            let isCustomRule = false;
 
-    /* MENGAMBIL DATA DARI TABEL 'resume_perjalanan_unit' DENGAN FILTER PERIODE BULAN & NOPOL */
-    async function fetchPengisianHarianDariSupabase(periodeStr) {
-        const mapHasil = {};
-        allowedNopolList.forEach(np => {
-            mapHasil[np] = { bbm: 0, km: 0, kmPerLiter: 0 };
-        });
-
-        try {
-            let query = supabaseBaru
-                .from('resume_perjalanan_unit')
-                .select('no_polisi, total_perjalanan_km, total_bbm_liter, km_per_liter, periode_bulan');
-
-            if (periodeStr) {
-                query = query.eq('periode_bulan', periodeStr);
+            if (clean === 'KH8734GH') {
+                pembagi = 4.5;
+                labelPembagi = '÷ 4,5';
+                isCustomRule = true;
+            } else if (clean === 'L9761UJ' || clean === 'KH8068GR') {
+                pembagi = 6;
+                labelPembagi = '÷ 6';
+                isCustomRule = true;
             }
 
-            let { data, error } = await query;
+            const hasilLiter = km / pembagi;
+            return {
+                pembagi,
+                labelPembagi,
+                isCustomRule,
+                hasilLiter,
+                formatted: hasilLiter.toLocaleString('id-ID', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                })
+            };
+        }
 
-            if (error) throw error;
+        /**
+         * Hitung semua selisih KM dalam 1 baris
+         */
+        function computeRowMetrics(row) {
+            const awal = parseFloat(row.km_awal) || 0;
+            const pengisian = parseFloat(row.km_pengisian) || 0;
+            const bongkar = parseFloat(row.km_bongkar) || 0;
+            const akhir = parseFloat(row.km_akhir) || 0;
 
-            if (data) {
-                data.forEach(item => {
-                    const npClean = cleanNopol(item.no_polisi);
+            const deltaPengisian = pengisian > 0 ? Math.max(0, pengisian - awal) : 0;
+            const deltaBongkar = bongkar > 0 ? Math.max(0, bongkar - awal) : 0;
+            const totalPerjalanan = akhir > 0 ? Math.max(0, akhir - awal) : 0;
+            const fuel = hitungKmPerLiter(row.nopol, totalPerjalanan);
 
-                    const parseRibuanSafe = (val) => {
-                        if (val === null || val === undefined) return 0;
-                        let str = String(val).trim();
+            return {
+                awal,
+                pengisian,
+                bongkar,
+                akhir,
+                deltaPengisian,
+                deltaBongkar,
+                totalPerjalanan,
+                fuel
+            };
+        }
 
-                        if (/^\d{1,3}(\.\d{3})+$/.test(str)) {
-                            return parseFloat(str.replace(/\./g, '')) || 0;
-                        }
-                        if (/^\d{1,3}(\.\d{3})+,\d+$/.test(str)) {
-                            return parseFloat(str.replace(/\./g, '').replace(',', '.')) || 0;
-                        }
+        // =========================================================================
+        // 3. FORMAT TANGGAL & HELPER
+        // =========================================================================
 
-                        let num = parseFloat(str.replace(',', '.')) || 0;
-                        if (num > 0 && num < 50 && /^\d+\.\d{3}$/.test(str)) {
-                            num = Math.round(num * 1000);
-                        }
-                        return num;
-                    };
+        function parseIsoDate(rawDate) {
+            if (!rawDate) return new Date().toISOString().split('T')[0];
+            const str = String(rawDate).trim();
+            if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+                return str.substring(0, 10);
+            }
+            const d = new Date(str);
+            if (!isNaN(d.getTime())) {
+                return d.toISOString().split('T')[0];
+            }
+            return new Date().toISOString().split('T')[0];
+        }
 
-                    const kmVal = parseRibuanSafe(item.total_perjalanan_km);
-                    const bbmVal = parseRibuanSafe(item.total_bbm_liter);
-                    const kmlVal = parseFloat(item.km_per_liter) || (bbmVal > 0 ? kmVal / bbmVal : 0);
+        /**
+         * Format DD/MM seperti "02/10", "05/10" pada gambar referensi
+         */
+        function formatDDMM(isoDate) {
+            if (!isoDate) return '--/--';
+            const parts = isoDate.split('-');
+            if (parts.length === 3) {
+                return `${parts[2]}/${parts[1]}`;
+            }
+            return isoDate;
+        }
 
-                    allowedNopolList.forEach(targetNopol => {
-                        if (cleanNopol(targetNopol) === npClean) {
-                            mapHasil[targetNopol].km += kmVal;
-                            mapHasil[targetNopol].bbm += bbmVal;
-                            mapHasil[targetNopol].kmPerLiter = kmlVal;
-                        }
+        /**
+         * Label Bulan untuk dropdown (contoh: "OKTOBER 2026")
+         */
+        function getMonthYearKey(isoDate) {
+            if (!isoDate || isoDate.length < 7) return '';
+            return isoDate.substring(0, 7); // YYYY-MM
+        }
+
+        function formatMonthYearLabel(ym) {
+            if (!ym) return 'SEMUA BULAN';
+            const [year, month] = ym.split('-');
+            const namaBulan = [
+                'JANUARI', 'FEBRUARI', 'MARET', 'APRIL', 'MEI', 'JUNI',
+                'JULI', 'AGUSTUS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'
+            ];
+            const idx = parseInt(month, 10) - 1;
+            return `${namaBulan[idx] || month} ${year}`;
+        }
+
+        function formatAngka(num) {
+            return (parseFloat(num) || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+        }
+
+        function setSyncStatus(state, text) {
+            const dot = document.getElementById('syncDot');
+            const label = document.getElementById('syncText');
+            label.textContent = text;
+
+            dot.className = 'w-2 h-2 rounded-full';
+            if (state === 'loading') {
+                dot.classList.add('bg-amber-400', 'animate-pulse');
+            } else if (state === 'saved') {
+                dot.classList.add('bg-emerald-500');
+            } else if (state === 'error') {
+                dot.classList.add('bg-rose-500');
+            } else {
+                dot.classList.add('bg-blue-500');
+            }
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            document.getElementById('toastMessage').textContent = msg;
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+                box.classList.remove('flex');
+            }, 3000);
+        }
+
+        // =========================================================================
+        // 4. DATA FALLBACK (HANYA JIKA SUPABASE KOSONG / OFFLINE)
+        // =========================================================================
+
+        function getSampleFallbackData() {
+            return [
+                { key: 'sample_1', dbId: null, tanggal: '2026-10-02', nopol: 'KH 8734 GH', tujuan: 'BANJARMASIN', lokasi: 'BANJARMASIN', km_awal: 0, km_pengisian: 0, km_bongkar: 0, km_akhir: 0 },
+                { key: 'sample_2', dbId: null, tanggal: '2026-10-05', nopol: 'KH 8734 GH', tujuan: 'BANJARMASIN', lokasi: 'BANJARMASIN', km_awal: 0, km_pengisian: 0, km_bongkar: 0, km_akhir: 0 },
+                { key: 'sample_3', dbId: null, tanggal: '2026-10-05', nopol: 'KH 8068 GR', tujuan: 'NEW WAHYU BAROKAH', lokasi: 'SEMANGGANG', km_awal: 0, km_pengisian: 0, km_bongkar: 0, km_akhir: 0 },
+                { key: 'sample_4', dbId: null, tanggal: '2026-10-08', nopol: 'KH 8068 GR', tujuan: 'NYAMBUT UNIT BANJAR', lokasi: 'SEMANGGANG', km_awal: 0, km_pengisian: 0, km_bongkar: 0, km_akhir: 0 },
+                { key: 'sample_5', dbId: null, tanggal: '2026-10-09', nopol: 'KH 8734 GH', tujuan: 'BANJARMASIN', lokasi: 'BANJARMASIN OPER 8068-8943', km_awal: 0, km_pengisian: 0, km_bongkar: 0, km_akhir: 0 },
+                { key: 'sample_6', dbId: null, tanggal: '2026-10-09', nopol: 'KH 8068 GR', tujuan: 'BORNEO TRENGGINAS MANDIRI', lokasi: 'CAMP INDOKAYU RIT 1', km_awal: 0, km_pengisian: 0, km_bongkar: 0, km_akhir: 0 },
+                { key: 'sample_7', dbId: null, tanggal: '2026-10-09', nopol: 'L 9761 UJ', tujuan: 'BANJARMASIN GERBANG PERKASA PRATAMA', lokasi: 'BANJARMASIN ATAS', km_awal: 0, km_pengisian: 0, km_bongkar: 0, km_akhir: 0 },
+                { key: 'sample_8', dbId: null, tanggal: '2026-10-10', nopol: 'KH 8068 GR', tujuan: 'NEW WAHYU BAROKAH', lokasi: 'SEMANGGANG RIT 1', km_awal: 0, km_pengisian: 0, km_bongkar: 0, km_akhir: 0 },
+                { key: 'sample_9', dbId: null, tanggal: '2026-10-11', nopol: 'KH 8068 GR', tujuan: 'NEW WAHYU BAROKAH', lokasi: 'SEMANGGANG RIT 1', km_awal: 0, km_pengisian: 0, km_bongkar: 0, km_akhir: 0 },
+                { key: 'sample_10', dbId: null, tanggal: '2026-10-12', nopol: 'KH 8734 GH', tujuan: 'BANJARMASIN RESTU TEGUH SENTOSA', lokasi: 'SEMANGGANG RIT 1', km_awal: 0, km_pengisian: 0, km_bongkar: 0, km_akhir: 0 },
+                { key: 'sample_11', dbId: null, tanggal: '2026-10-12', nopol: 'KH 8068 GR', tujuan: 'TANGKI UKUR', lokasi: 'TANGKI UKUR', km_awal: 0, km_pengisian: 0, km_bongkar: 0, km_akhir: 0 },
+                { key: 'sample_12', dbId: null, tanggal: '2026-10-12', nopol: 'L 9761 UJ', tujuan: 'GERBANG PERKASA PRATAMA', lokasi: 'BANJARMASIN ATAS', km_awal: 0, km_pengisian: 0, km_bongkar: 0, km_akhir: 0 },
+                { key: 'sample_13', dbId: null, tanggal: '2026-10-13', nopol: 'KH 8734 GH', tujuan: 'INDO TRUBA TIMUR', lokasi: 'SERUYAN AMIN JAYA RIT 1', km_awal: 0, km_pengisian: 0, km_bongkar: 0, km_akhir: 0 }
+            ];
+        }
+
+        // =========================================================================
+        // 5. AMBIL DARI SUPABASE SUMBER & GABUNGKAN DENGAN SUPABASE TUJUAN
+        // =========================================================================
+
+        async function loadAndMergeData() {
+            setSyncStatus('loading', 'Sinkronisasi Supabase...');
+
+            let localCache = {};
+            try {
+                localCache = JSON.parse(localStorage.getItem(LOCAL_BACKUP_KEY) || '{}');
+            } catch (e) {
+                localCache = {};
+            }
+
+            try {
+                // 1. Ambil data tersimpan dari _supabase -> km_perjalanan_unit
+                const { data: savedData, error: savedErr } = await _supabase
+                    .from('km_perjalanan_unit')
+                    .select('*');
+
+                if (savedErr) {
+                    console.warn('Info baca km_perjalanan_unit:', savedErr.message);
+                }
+
+                // 2. Ambil data pengiriman dari supabaseBaru -> data_pengiriman
+                const { data: sourceData, error: sourceErr } = await supabaseBaru
+                    .from('data_pengiriman')
+                    .select('*')
+                    .order('created_at', { ascending: true });
+
+                if (sourceErr) {
+                    throw sourceErr;
+                }
+
+                const mergedMap = new Map();
+
+                // Petakan data yang sudah tersimpan di km_perjalanan_unit
+                (savedData || []).forEach((item) => {
+                    const tgl = parseIsoDate(item.tanggal || item.created_at);
+                    const nopol = (item.nopol || '').toUpperCase().trim();
+                    const tujuan = (item.tujuan || item.delivery_to || item.delivvery_to || '').toUpperCase().trim();
+                    const lokasi = (item.lokasi || '').toUpperCase().trim();
+                    const key = item.pengiriman_id
+                        ? `id_${item.pengiriman_id}`
+                        : `${tgl}|${normalizeNopol(nopol)}|${tujuan}|${lokasi}`;
+
+                    mergedMap.set(key, {
+                        key,
+                        dbId: item.id,
+                        pengirimanId: item.pengiriman_id || null,
+                        tanggal: tgl,
+                        nopol,
+                        tujuan,
+                        lokasi,
+                        km_awal: parseFloat(item.km_awal) || 0,
+                        km_pengisian: parseFloat(item.km_pengisian) || 0,
+                        km_bongkar: parseFloat(item.km_bongkar) || 0,
+                        km_akhir: parseFloat(item.km_akhir) || 0
                     });
                 });
-            }
-        } catch (err) {
-            console.error("Gagal mengambil data dari tabel resume_perjalanan_unit:", err);
-        }
 
-        return mapHasil;
-    }
+                // Gabungkan dengan data dari data_pengiriman (ambil nopol, delivery_to/delivvery_to, lokasi)
+                (sourceData || []).forEach((src) => {
+                    const tgl = parseIsoDate(src.tanggal || src.tgl_pengiriman || src.created_at);
+                    const nopol = (src.nopol || src.no_polisi || '').toUpperCase().trim();
+                    const tujuan = (src.delivery_to || src.delivvery_to || src.tujuan || '-').toUpperCase().trim();
+                    const lokasi = (src.lokasi || src.alamat || '-').toUpperCase().trim();
 
-    /* MENGAMBIL DATA TERSIMPAN DARI TABEL 'km_perjalanan_unit' BERDASARKAN TANGGAL + NOPOL + TUJUAN */
-    async function fetchKmPerjalananSaved(periodeStr, _listIds = []) {
-        const mapSaved = {};
-        try {
-            let query = _supabase
-                .from('km_perjalanan_unit')
-                .select('*')
-                .order('updated_at', { ascending: false });
+                    const keyById = src.id ? `id_${src.id}` : null;
+                    const keyByComposite = `${tgl}|${normalizeNopol(nopol)}|${tujuan}|${lokasi}`;
 
-            if (periodeStr) {
-                query = query.eq('periode_bulan', periodeStr);
-            }
+                    const existing = (keyById && mergedMap.get(keyById)) || mergedMap.get(keyByComposite);
 
-            const { data, error } = await query;
-            if (error) throw error;
-
-            const punyaNilaiKm = (rec) =>
-                [rec.km_awal, rec.km_pengisian, rec.km_bongkar, rec.km_akhir]
-                    .some(v => parseKmNumber(v) > 0);
-
-            (data || []).forEach(item => {
-                const itemPeriode = item.periode_bulan ? String(item.periode_bulan).trim() : '';
-                const itemTglIso = ekstrakTanggalIso(item.tanggal);
-                const matchesPeriode = !periodeStr
-                    || itemPeriode === periodeStr
-                    || (!itemPeriode && itemTglIso.startsWith(periodeStr));
-
-                if (!matchesPeriode || !itemTglIso || !cleanNopol(item.nopol)) return;
-
-                const exactKey = buildKmMatchKey(item.tanggal, item.nopol, item.tujuan);
-                const fallbackKey = buildKmFallbackKey(item.tanggal, item.nopol);
-
-                [exactKey, fallbackKey].forEach(k => {
-                    if (!k) return;
-                    const existing = mapSaved[k];
-                    if (!existing) {
-                        mapSaved[k] = item;
-                    } else if (punyaNilaiKm(item) && !punyaNilaiKm(existing)) {
-                        mapSaved[k] = item;
+                    if (existing) {
+                        existing.tujuan = tujuan || existing.tujuan;
+                        existing.lokasi = lokasi || existing.lokasi;
+                        existing.nopol = nopol || existing.nopol;
+                    } else {
+                        const finalKey = keyById || keyByComposite;
+                        const cached = localCache[finalKey] || {};
+                        mergedMap.set(finalKey, {
+                            key: finalKey,
+                            dbId: null,
+                            pengirimanId: src.id || null,
+                            tanggal: tgl,
+                            nopol: nopol || '-',
+                            tujuan,
+                            lokasi,
+                            km_awal: parseFloat(cached.km_awal) || 0,
+                            km_pengisian: parseFloat(cached.km_pengisian) || 0,
+                            km_bongkar: parseFloat(cached.km_bongkar) || 0,
+                            km_akhir: parseFloat(cached.km_akhir) || 0
+                        });
                     }
                 });
-            });
-        } catch (err) {
-            console.error("Gagal mengambil data km_perjalanan_unit:", err);
-        }
-        return mapSaved;
-    }
 
-    async function fetchDeliveryData() {
-        const tbody = document.getElementById('km-perjalanan-body');
-        if (tbody) {
-            tbody.innerHTML = `<tr><td colspan="10" class="text-center py-3 text-slate-400 italic text-xs">Memuat data KM perjalanan unit...</td></tr>`;
-        }
+                allTripRows = Array.from(mergedMap.values());
 
-        cacheDataBaris = [];
-        mapPengisianHarianBbm = {};
-        mapKmUnit = {};
-        mapKmPerLiterUnit = {};
-        mapKmPerjalananSaved = {};
-
-        try {
-            const tahun = 2026;
-            const bulanSelect = document.getElementById('km-filter-bulan');
-            const bulanDipilih = bulanSelect ? parseInt(bulanSelect.value) : new Date().getMonth();
-
-            const stringBulan = String(bulanDipilih + 1).padStart(2, '0');
-            const periodeStr = `${tahun}-${stringBulan}`;
-            currentPeriodeStr = periodeStr;
-
-            const tanggalAwal = `${tahun}-${stringBulan}-01`;
-            const hariTerakhir = new Date(tahun, bulanDipilih + 1, 0).getDate();
-            const tanggalEnding = `${tahun}-${stringBulan}-${String(hariTerakhir).padStart(2, '0')}`;
-
-            allowedNopolList.forEach(np => {
-                mapPengisianHarianBbm[np] = 0;
-                mapKmUnit[np] = 0;
-                mapKmPerLiterUnit[np] = 0;
-            });
-
-            const dataPengisian = await fetchPengisianHarianDariSupabase(periodeStr);
-            allowedNopolList.forEach(np => {
-                const info = dataPengisian[np];
-                mapPengisianHarianBbm[np] = info ? parseFloat(info.bbm) || 0 : 0;
-                mapKmUnit[np] = info ? parseFloat(info.km) || 0 : 0;
-                mapKmPerLiterUnit[np] = info ? parseFloat(info.kmPerLiter) || 0 : 0;
-            });
-
-            let { data: raw_pengiriman, error } = await _supabase
-                .from('data_pengiriman')
-                .select('id, tanggal, supplier, delivery_to, no_sj, lokasi, nopol, jumlah_masuk, sopir')
-                .gte('tanggal', tanggalAwal)
-                .lte('tanggal', tanggalEnding)
-                .order('tanggal', { ascending: true });
-
-            if (error) throw error;
-
-            const data_pengiriman = (raw_pengiriman || []).filter(item => {
-                const npClean = cleanNopol(item.nopol);
-                return allowedNopolList.some(target => cleanNopol(target) === npClean);
-            });
-
-            const listPengirimanIds = [...new Set(
-                data_pengiriman
-                    .map(d => d.id)
-                    .filter(id => id !== null && id !== undefined && id !== '')
-                    .flatMap(id => /^\d+$/.test(String(id).trim()) ? [id, Number(String(id).trim()), String(id).trim()] : [id])
-            )];
-            mapKmPerjalananSaved = await fetchKmPerjalananSaved(periodeStr, listPengirimanIds);
-
-            if (data_pengiriman.length === 0) {
-                if (tbody) {
-                    tbody.innerHTML = `<tr><td colspan="10" class="text-center py-3 text-slate-400 text-xs">Tidak ada data pengiriman pada periode ini untuk unit terpilih.</td></tr>`;
+                if (allTripRows.length === 0) {
+                    allTripRows = getSampleFallbackData().map(r => {
+                        const cached = localCache[r.key] || {};
+                        return { ...r, ...cached };
+                    });
+                    setSyncStatus('info', 'Mode Preview (data_pengiriman kosong)');
+                } else {
+                    setSyncStatus('saved', `Terhubung (${allTripRows.length} Data)`);
                 }
-                const tfoot = document.getElementById('km-perjalanan-foot');
-                if (tfoot) tfoot.innerHTML = "";
+
+            } catch (err) {
+                console.error('Error memuat Supabase:', err);
+                allTripRows = getSampleFallbackData().map(r => {
+                    const cached = localCache[r.key] || {};
+                    return { ...r, ...cached };
+                });
+                setSyncStatus('error', 'Offline / Menggunakan Cache Lokal');
+            }
+
+            // Urutkan berdasarkan tanggal naik seperti di foto (02/10, 05/10, 08/10...)
+            allTripRows.sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+
+            populateDropdownFilters();
+            renderTable();
+        }
+
+        // =========================================================================
+        // 6. AUTO-SAVE KE SUPABASE TUJUAN (_supabase -> km_perjalanan_unit)
+        // =========================================================================
+
+        function saveToLocalBackup() {
+            const mapObj = {};
+            allTripRows.forEach(r => {
+                mapObj[r.key] = {
+                    km_awal: r.km_awal,
+                    km_pengisian: r.km_pengisian,
+                    km_bongkar: r.km_bongkar,
+                    km_akhir: r.km_akhir
+                };
+            });
+            try {
+                localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(mapObj));
+            } catch (e) {}
+        }
+
+        async function persistRowToSupabase(rowIndex) {
+            const row = allTripRows[rowIndex];
+            if (!row) return;
+
+            saveToLocalBackup();
+            setSyncStatus('loading', `Menyimpan ${row.nopol}...`);
+
+            const metrics = computeRowMetrics(row);
+
+            // Payload lengkap untuk tabel km_perjalanan_unit
+            const fullPayload = {
+                tanggal: row.tanggal,
+                nopol: row.nopol,
+                tujuan: row.tujuan,
+                delivery_to: row.tujuan,
+                lokasi: row.lokasi,
+                km_awal: metrics.awal,
+                km_pengisian: metrics.pengisian,
+                km_bongkar: metrics.bongkar,
+                km_akhir: metrics.akhir,
+                total_km: metrics.totalPerjalanan,
+                total_perjalanan: metrics.totalPerjalanan,
+                km_per_liter: Number(metrics.fuel.hasilLiter.toFixed(2)),
+                rasio_bbm: metrics.fuel.pembagi
+            };
+
+            // Payload alternatif jika kolom di tabel Supabase hanya memakai nama dasar
+            const compactPayload = {
+                tanggal: row.tanggal,
+                nopol: row.nopol,
+                delivery_to: row.tujuan,
+                lokasi: row.lokasi,
+                km_awal: metrics.awal,
+                km_pengisian: metrics.pengisian,
+                km_bongkar: metrics.bongkar,
+                km_akhir: metrics.akhir,
+                total_km: metrics.totalPerjalanan,
+                km_per_liter: Number(metrics.fuel.hasilLiter.toFixed(2))
+            };
+
+            try {
+                if (row.dbId) {
+                    let { data, error } = await _supabase
+                        .from('km_perjalanan_unit')
+                        .update(fullPayload)
+                        .eq('id', row.dbId)
+                        .select();
+
+                    if (error && (error.code === '42703' || error.code === 'PGRST204' || error.message.includes('column'))) {
+                        const retry = await _supabase
+                            .from('km_perjalanan_unit')
+                            .update(compactPayload)
+                            .eq('id', row.dbId)
+                            .select();
+                        data = retry.data;
+                        error = retry.error;
+                    }
+                    if (error) throw error;
+                } else {
+                    let { data, error } = await _supabase
+                        .from('km_perjalanan_unit')
+                        .insert([fullPayload])
+                        .select();
+
+                    if (error && (error.code === '42703' || error.code === 'PGRST204' || error.message.includes('column'))) {
+                        const retry = await _supabase
+                            .from('km_perjalanan_unit')
+                            .insert([compactPayload])
+                            .select();
+                        data = retry.data;
+                        error = retry.error;
+                    }
+                    if (error) throw error;
+                    if (data && data[0] && data[0].id) {
+                        row.dbId = data[0].id;
+                    }
+                }
+
+                setSyncStatus('saved', 'Tersimpan ke Supabase');
+                showToast(`Tersimpan: ${row.nopol} (${formatAngka(metrics.totalPerjalanan)} km | ${metrics.fuel.formatted} L)`);
+            } catch (err) {
+                console.error('Gagal simpan ke km_perjalanan_unit:', err);
+                setSyncStatus('error', 'Gagal Simpan DB (Tersimpan Lokal)');
+                showToast(`Info DB: ${err.message}`);
+            }
+        }
+
+        /**
+         * Dipanggil saat user mengetik di salah satu input KM pada baris tabel
+         */
+        function onCellInput(rowIndex, field, value) {
+            const row = allTripRows[rowIndex];
+            if (!row) return;
+
+            row[field] = parseFloat(value) || 0;
+            const metrics = computeRowMetrics(row);
+
+            // Perbarui delta KM Pengisian (/ X km)
+            const deltaPengisianEl = document.getElementById(`delta-pengisian-${rowIndex}`);
+            if (deltaPengisianEl) {
+                deltaPengisianEl.textContent = `/ ${formatAngka(metrics.deltaPengisian)} km`;
+            }
+
+            // Perbarui delta KM Bongkar (/ X km)
+            const deltaBongkarEl = document.getElementById(`delta-bongkar-${rowIndex}`);
+            if (deltaBongkarEl) {
+                deltaBongkarEl.textContent = `/ ${formatAngka(metrics.deltaBongkar)} km`;
+            }
+
+            // Perbarui TOTAL PERJALANAN
+            const totalKmEl = document.getElementById(`total-km-${rowIndex}`);
+            if (totalKmEl) {
+                totalKmEl.textContent = `${formatAngka(metrics.totalPerjalanan)} km`;
+            }
+
+            // Perbarui ESTIMASI BBM (KM/L)
+            const kmlValEl = document.getElementById(`kml-val-${rowIndex}`);
+            if (kmlValEl) {
+                kmlValEl.textContent = `${metrics.fuel.formatted} L`;
+            }
+
+            updateFooterTotals();
+
+            // Debounce simpan ke Supabase otomatis (800ms setelah selesai mengetik)
+            clearTimeout(saveTimers[rowIndex]);
+            saveTimers[rowIndex] = setTimeout(() => {
+                persistRowToSupabase(rowIndex);
+            }, 850);
+        }
+
+        // =========================================================================
+        // 7. RENDERING TABEL & FILTERING
+        // =========================================================================
+
+        function populateDropdownFilters() {
+            const bulanSelect = document.getElementById('filterBulan');
+            const nopolSelect = document.getElementById('filterNopol');
+
+            const prevBulan = bulanSelect.value;
+            const prevNopol = nopolSelect.value;
+
+            // Kumpulkan bulan unik dari data
+            const monthSet = new Set();
+            allTripRows.forEach(r => {
+                const ym = getMonthYearKey(r.tanggal);
+                if (ym) monthSet.add(ym);
+            });
+            const sortedMonths = Array.from(monthSet).sort();
+
+            bulanSelect.innerHTML = `<option value="ALL">SEMUA BULAN</option>` +
+                sortedMonths.map(ym => `<option value="${ym}">${formatMonthYearLabel(ym)}</option>`).join('');
+
+            if (prevBulan && (prevBulan === 'ALL' || sortedMonths.includes(prevBulan))) {
+                bulanSelect.value = prevBulan;
+            }
+
+            // Kumpulkan nopol unik (selalu sertakan 3 unit utama)
+            const nopolSet = new Set(['KH 8734 GH', 'KH 8068 GR', 'L 9761 UJ']);
+            allTripRows.forEach(r => {
+                if (r.nopol && r.nopol !== '-') nopolSet.add(r.nopol);
+            });
+            const sortedNopols = Array.from(nopolSet).sort();
+
+            nopolSelect.innerHTML = `<option value="ALL">-- ALL UNIT --</option>` +
+                sortedNopols.map(n => `<option value="${n}">${n}</option>`).join('');
+
+            if (prevNopol && (prevNopol === 'ALL' || sortedNopols.includes(prevNopol))) {
+                nopolSelect.value = prevNopol;
+            }
+        }
+
+        function getFilteredRowsWithIndex() {
+            const fBulan = document.getElementById('filterBulan').value;
+            const fNopol = document.getElementById('filterNopol').value;
+            const fStart = document.getElementById('filterStartDate').value;
+            const fEnd = document.getElementById('filterEndDate').value;
+
+            return allTripRows
+                .map((row, idx) => ({ row, idx }))
+                .filter(({ row }) => {
+                    if (fBulan !== 'ALL' && getMonthYearKey(row.tanggal) !== fBulan) return false;
+                    if (fNopol !== 'ALL' && normalizeNopol(row.nopol) !== normalizeNopol(fNopol)) return false;
+                    if (fStart && row.tanggal < fStart) return false;
+                    if (fEnd && row.tanggal > fEnd) return false;
+                    return true;
+                });
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            const filtered = getFilteredRowsWithIndex();
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="10" class="py-10 text-center text-slate-400 font-medium">
+                            Tidak ada data perjalanan unit yang sesuai dengan filter.
+                        </td>
+                    </tr>
+                `;
+                updateFooterTotals();
                 return;
             }
 
-            data_pengiriman.forEach((row, index) => {
-                const dbId = row.id;
-                const qty = row.jumlah_masuk || 0;
+            tbody.innerHTML = filtered.map(({ row, idx }) => {
+                const m = computeRowMetrics(row);
 
-                const npClean = cleanNopol(row.nopol);
-                const matchedNopol = allowedNopolList.find(target => cleanNopol(target) === npClean);
-                const textNopol = matchedNopol || (row.nopol || '').trim().toUpperCase();
+                return `
+                    <tr class="hover:bg-blue-50/40 transition-colors">
+                        <!-- 1. TANGGAL (DD/MM) -->
+                        <td class="py-2 px-3 text-center border-r border-slate-200 font-medium text-slate-700 whitespace-nowrap">
+                            ${formatDDMM(row.tanggal)}
+                        </td>
 
-                const rawSopir = (row.sopir || '').trim();
-                const supplierText = (row.supplier || '').trim();
-                const isDuaOrang = /[\/,]|(&)|( dan )/i.test(rawSopir);
-                const uniqueKey = `${index}_${dbId}`;
+                        <!-- 2. NOPOL -->
+                        <td class="py-2 px-3 text-center border-r border-slate-200 font-semibold text-slate-800 whitespace-nowrap">
+                            ${row.nopol}
+                        </td>
 
-                let isHariMinggu = false;
-                if (row.tanggal) {
-                    const tglObj = new Date(row.tanggal);
-                    if (tglObj.getDay() === 0) isHariMinggu = true;
-                }
+                        <!-- 3. TUJUAN (delivery_to / delivvery_to) -->
+                        <td class="py-2 px-3 text-left border-r border-slate-200 font-medium text-slate-800 uppercase max-w-[220px] truncate" title="${row.tujuan}">
+                            ${row.tujuan}
+                        </td>
 
-                cacheDataBaris.push({
-                    id: uniqueKey,
-                    dbId: dbId,
-                    supplier: supplierText,
-                    nopol: textNopol,
-                    tujuan: (row.delivery_to || '').trim(),
-                    tujuanLower: (row.delivery_to || '').trim().toLowerCase(),
-                    lokasi: (row.lokasi || '').trim(),
-                    lokasiLower: (row.lokasi || '').trim().toLowerCase(),
-                    tanggal: row.tanggal,
-                    noSj: row.no_sj || '-',
-                    customer: row.delivery_to || row.lokasi || '-',
-                    qty: qty,
-                    isDuaOrang: isDuaOrang,
-                    rawSopirAsli: rawSopir,
-                    isHariMinggu: isHariMinggu
-                });
+                        <!-- 4. LOKASI -->
+                        <td class="py-2 px-3 text-left border-r border-slate-200 font-medium text-slate-700 uppercase max-w-[210px] truncate" title="${row.lokasi}">
+                            ${row.lokasi}
+                        </td>
+
+                        <!-- 5. KM AWAL ( PULL ) -->
+                        <td class="py-1.5 px-2.5 border-r border-slate-200">
+                            <input
+                                type="number"
+                                step="any"
+                                value="${row.km_awal || 0}"
+                                onfocus="this.select()"
+                                oninput="onCellInput(${idx}, 'km_awal', this.value)"
+                                class="w-full text-right bg-white border border-slate-200 hover:border-slate-300 focus:border-blue-500 rounded px-2.5 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500/30"
+                            >
+                        </td>
+
+                        <!-- 6. KM PENGISIAN + / 0 km -->
+                        <td class="py-1.5 px-2.5 border-r border-slate-200">
+                            <div class="flex items-center justify-between gap-2">
+                                <input
+                                    type="number"
+                                    step="any"
+                                    value="${row.km_pengisian || 0}"
+                                    onfocus="this.select()"
+                                    oninput="onCellInput(${idx}, 'km_pengisian', this.value)"
+                                    class="w-[95px] text-right bg-white border border-slate-200 hover:border-slate-300 focus:border-blue-500 rounded px-2.5 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500/30"
+                                >
+                                <span id="delta-pengisian-${idx}" class="text-[11px] font-bold text-[#dc2626] whitespace-nowrap">
+                                    / ${formatAngka(m.deltaPengisian)} km
+                                </span>
+                            </div>
+                        </td>
+
+                        <!-- 7. KM BONGKAR( LOKASI) + / 0 km -->
+                        <td class="py-1.5 px-2.5 border-r border-slate-200">
+                            <div class="flex items-center justify-between gap-2">
+                                <input
+                                    type="number"
+                                    step="any"
+                                    value="${row.km_bongkar || 0}"
+                                    onfocus="this.select()"
+                                    oninput="onCellInput(${idx}, 'km_bongkar', this.value)"
+                                    class="w-[95px] text-right bg-white border border-slate-200 hover:border-slate-300 focus:border-blue-500 rounded px-2.5 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500/30"
+                                >
+                                <span id="delta-bongkar-${idx}" class="text-[11px] font-bold text-[#dc2626] whitespace-nowrap">
+                                    / ${formatAngka(m.deltaBongkar)} km
+                                </span>
+                            </div>
+                        </td>
+
+                        <!-- 8. KM AKHIR ( PULL) -->
+                        <td class="py-1.5 px-2.5 border-r border-slate-200">
+                            <input
+                                type="number"
+                                step="any"
+                                value="${row.km_akhir || 0}"
+                                onfocus="this.select()"
+                                oninput="onCellInput(${idx}, 'km_akhir', this.value)"
+                                class="w-full text-right bg-white border border-slate-200 hover:border-slate-300 focus:border-blue-500 rounded px-2.5 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500/30"
+                            >
+                        </td>
+
+                        <!-- 9. TOTAL PERJALANAN (Merah Bold seperti Foto) -->
+                        <td class="py-2 px-3 text-right border-r border-slate-200 whitespace-nowrap">
+                            <span id="total-km-${idx}" class="text-xs font-extrabold text-[#dc2626]">
+                                ${formatAngka(m.totalPerjalanan)} km
+                            </span>
+                        </td>
+
+                        <!-- 10. ESTIMASI BBM (KM/L) - Kolom Tambahan Sebelah Total KM -->
+                        <td class="py-2 px-3 text-right bg-slate-50/70 whitespace-nowrap">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <span id="kml-val-${idx}" class="text-xs font-extrabold text-blue-700">
+                                    ${m.fuel.formatted} L
+                                </span>
+                                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100/80 text-blue-800">
+                                    ${m.fuel.labelPembagi}
+                                </span>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            updateFooterTotals();
+        }
+
+        function updateFooterTotals() {
+            const filtered = getFilteredRowsWithIndex();
+            let sumKm = 0;
+            let sumLiter = 0;
+
+            filtered.forEach(({ row }) => {
+                const m = computeRowMetrics(row);
+                sumKm += m.totalPerjalanan;
+                sumLiter += m.fuel.hasilLiter;
             });
 
-            renderTabelKmPerjalanan();
-
-        } catch (err) {
-            console.error(err);
-            if (tbody) {
-                tbody.innerHTML = `<tr><td colspan="10" class="text-center py-3 text-red-500 font-semibold text-xs">Gagal mengambil data pengiriman: ${err.message}</td></tr>`;
-            }
-        }
-    }
-
-    /* RENDER TABEL KM PERJALANAN UNIT KHUSUS (KH 8734 GH, KH 8068 GR, L 9761 UJ) */
-    function renderTabelKmPerjalanan() {
-        const tbody = document.getElementById('km-perjalanan-body');
-        const tfoot = document.getElementById('km-perjalanan-foot');
-        if (!tbody || !tfoot) return;
-
-        const filterNopol = document.getElementById('km-filter-nopol')?.value || 'ALL';
-        const tglDari = document.getElementById('km-tgl-dari')?.value || '';
-        const tglSampai = document.getElementById('km-tgl-sampai')?.value || '';
-        tbody.innerHTML = "";
-        tfoot.innerHTML = "";
-
-        const rowsFiltered = cacheDataBaris.filter(b => {
-            const isAllowed = allowedNopolList.some(np => cleanNopol(np) === cleanNopol(b.nopol));
-            if (!isAllowed) return false;
-            if (filterNopol !== 'ALL' && cleanNopol(filterNopol) !== cleanNopol(b.nopol)) return false;
-            const tglIso = ekstrakTanggalIso(b.tanggal);
-            if (tglDari && tglIso && tglIso < tglDari) return false;
-            if (tglSampai && tglIso && tglIso > tglSampai) return false;
-            return true;
-        });
-
-        if (rowsFiltered.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="10" class="text-center py-3 text-slate-400 text-xs">Tidak ada data pengiriman pada periode/rentang tanggal ini untuk unit terpilih.</td></tr>`;
-            return;
+            document.getElementById('footerRowCount').textContent = filtered.length;
+            document.getElementById('footerTotalKm').textContent = `${formatAngka(sumKm)} km`;
+            document.getElementById('footerTotalBbm').textContent = `${sumLiter.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L`;
         }
 
-        const lastKmAkhirPerNopol = {};
-
-        rowsFiltered.forEach(baris => {
-            const dbId = baris.dbId;
-            const npKey = cleanNopol(baris.nopol);
-            const savedKm = getSavedKmRecord(baris);
-
-            const savedAwalNum = parseKmNumber(savedKm.km_awal);
-            const savedAkhirNum = parseKmNumber(savedKm.km_akhir);
-
-            let kmAwalVal = '';
-            let isAutoAwal = false;
-
-            if (!isNaN(savedAwalNum) && savedAwalNum > 0) {
-                kmAwalVal = savedAwalNum;
-            } else if (lastKmAkhirPerNopol[npKey] && lastKmAkhirPerNopol[npKey] > 0) {
-                kmAwalVal = lastKmAkhirPerNopol[npKey];
-                isAutoAwal = true;
-            }
-
-            const kmPengisianVal = (savedKm.km_pengisian !== undefined && savedKm.km_pengisian !== null && savedKm.km_pengisian !== '') ? parseKmNumber(savedKm.km_pengisian) : '';
-            const kmBongkarVal = (savedKm.km_bongkar !== undefined && savedKm.km_bongkar !== null && savedKm.km_bongkar !== '') ? parseKmNumber(savedKm.km_bongkar) : '';
-            const kmAkhirVal = (!isNaN(savedAkhirNum) && savedAkhirNum > 0) ? savedAkhirNum : '';
-
-            if (!isNaN(savedAkhirNum) && savedAkhirNum > 0) {
-                lastKmAkhirPerNopol[npKey] = savedAkhirNum;
-            }
-
-            const hasAwal = kmAwalVal !== '' && !isNaN(kmAwalVal);
-            const hasPengisian = kmPengisianVal !== '' && !isNaN(kmPengisianVal);
-            const hasBongkar = kmBongkarVal !== '' && !isNaN(kmBongkarVal);
-            const hasAkhir = kmAkhirVal !== '' && !isNaN(kmAkhirVal);
-
-            const awalNum = hasAwal ? parseFloat(kmAwalVal) : 0;
-            const pengisianNum = hasPengisian ? parseFloat(kmPengisianVal) : 0;
-            const bongkarNum = hasBongkar ? parseFloat(kmBongkarVal) : 0;
-            const akhirNum = hasAkhir ? parseFloat(kmAkhirVal) : 0;
-
-            const jarakPengisian = (hasAwal && hasPengisian) ? (pengisianNum - awalNum) : 0;
-            const jarakBongkar = (hasPengisian && hasBongkar) ? (bongkarNum - pengisianNum) : 0;
-            const totalPerjalanan = (hasAwal && hasAkhir) ? (akhirNum - awalNum) : 0;
-            const kmPerLiterVal = hitungKmPerLiter(npKey, totalPerjalanan);
-
-            const tr = document.createElement('tr');
-            tr.className = "hover:bg-slate-50 transition-colors text-[9px]";
-            tr.dataset.dbId = dbId;
-            tr.dataset.savedId = savedKm.id !== undefined && savedKm.id !== null ? String(savedKm.id) : '';
-            tr.dataset.nopol = baris.nopol;
-            tr.dataset.nopolClean = npKey;
-            tr.dataset.tanggal = baris.tanggal || '';
-            tr.dataset.tujuan = baris.tujuan || '';
-            tr.dataset.lokasi = baris.lokasi || '';
-
-            tr.innerHTML = `
-                <td class="px-1 py-0.5 text-center border-r border-slate-200 font-mono tabular-nums text-[9px]">${formatDate(baris.tanggal)}</td>
-                <td class="px-1 py-0.5 text-center border-r border-slate-200 font-mono font-bold text-slate-800 text-[9px]">${baris.nopol}</td>
-                <td class="px-1.5 py-0.5 border-r border-slate-200 font-semibold text-slate-900 truncate" title="${baris.tujuan || ''}">${baris.tujuan || '-'}</td>
-                <td class="px-1.5 py-0.5 border-r border-slate-200 font-medium text-slate-700 truncate" title="${baris.lokasi || ''}">${baris.lokasi || '-'}</td>
-                <td class="px-1 py-0.5 border-r border-slate-200 bg-sky-50/40">
-                    <input type="number" step="1" id="km-awal-${dbId}" value="${kmAwalVal}" placeholder="0"
-                        data-manual-edited="${(!isAutoAwal && kmAwalVal > 0) ? 'true' : 'false'}"
-                        oninput="onManualEditKmAwal(${dbId})"
-                        class="w-full px-1.5 text-right font-mono tabular-nums font-bold text-slate-900 bg-white border border-slate-200 rounded h-5 text-[9.5px] focus:outline-none focus:border-blue-500"
-                        title="${isAutoAwal ? 'Otomatis dari KM Akhir sebelumnya (bisa diedit)' : 'KM Awal (Pull)'}">
-                </td>
-                <td class="px-1 py-0.5 border-r border-slate-200 bg-slate-50/40">
-                    <div class="flex items-center justify-between gap-1">
-                        <input type="number" step="1" id="km-pengisian-${dbId}" value="${kmPengisianVal}" placeholder="0"
-                            oninput="hitungTotalKmBaris(${dbId})"
-                            class="w-full min-w-0 px-1.5 text-right font-mono tabular-nums font-semibold text-slate-800 bg-white border border-slate-200 rounded h-5 text-[9.5px] focus:outline-none focus:border-blue-500">
-                        <span class="font-mono tabular-nums font-bold text-red-600 text-[8.5px] w-[52px] text-right whitespace-nowrap shrink-0" id="km-diff-pengisian-${dbId}" title="KM Pengisian - KM Awal">/ ${formatKmTanpaKoma(jarakPengisian)} km</span>
-                    </div>
-                </td>
-                <td class="px-1 py-0.5 border-r border-slate-200 bg-slate-50/40">
-                    <div class="flex items-center justify-between gap-1">
-                        <input type="number" step="1" id="km-bongkar-${dbId}" value="${kmBongkarVal}" placeholder="0"
-                            oninput="hitungTotalKmBaris(${dbId})"
-                            class="w-full min-w-0 px-1.5 text-right font-mono tabular-nums font-semibold text-slate-800 bg-white border border-slate-200 rounded h-5 text-[9.5px] focus:outline-none focus:border-blue-500">
-                        <span class="font-mono tabular-nums font-bold text-red-600 text-[8.5px] w-[52px] text-right whitespace-nowrap shrink-0" id="km-diff-bongkar-${dbId}" title="KM Bongkar - KM Pengisian">/ ${formatKmTanpaKoma(jarakBongkar)} km</span>
-                    </div>
-                </td>
-                <td class="px-1 py-0.5 border-r border-slate-200 bg-sky-50/40">
-                    <input type="number" step="1" id="km-akhir-${dbId}" value="${kmAkhirVal}" placeholder="0"
-                        oninput="onInputKmAkhir(${dbId})"
-                        class="w-full px-1.5 text-right font-mono tabular-nums font-bold text-slate-900 bg-white border border-slate-200 rounded h-5 text-[9.5px] focus:outline-none focus:border-blue-500">
-                </td>
-                <td class="px-1.5 py-0.5 border-r border-slate-200 text-right font-mono tabular-nums font-bold text-red-600 bg-red-50/40 text-[9.5px]" id="km-total-${dbId}" data-value="${totalPerjalanan}">
-                    ${formatKmTanpaKoma(totalPerjalanan)} km
-                </td>
-                <td class="px-1.5 py-0.5 text-right font-mono tabular-nums font-bold text-blue-900 bg-blue-50/40 text-[9.5px]" id="km-per-liter-${dbId}" data-value="${kmPerLiterVal}">
-                    ${formatKmPerLiter(kmPerLiterVal)}
-                </td>
-            `;
-            tbody.appendChild(tr);
-        });
-
-        hitungTotalKmKeseluruhan();
-    }
-
-    function openWaModalKmPerjalanan() {
-        const rows = Array.from(document.querySelectorAll('#km-perjalanan-body tr[data-db-id]'));
-        if (rows.length === 0) {
-            alert("⚠️ Tidak ada data KM perjalanan unit untuk dilaporkan pada rentang tanggal ini.");
-            return;
+        function resetFilters() {
+            document.getElementById('filterBulan').value = 'ALL';
+            document.getElementById('filterNopol').value = 'ALL';
+            document.getElementById('filterStartDate').value = '';
+            document.getElementById('filterEndDate').value = '';
+            renderTable();
         }
 
-        const formatTanggalIndo = (val) => {
-            if (!val) return '-';
-            const d = new Date(val);
-            if (!Number.isNaN(d.getTime())) {
-                const bulan = [
-                    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-                    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-                ];
-                return `${d.getDate()} ${bulan[d.getMonth()]} ${d.getFullYear()}`;
-            }
-            return typeof formatDate === 'function' ? formatDate(val) : String(val);
-        };
+        // =========================================================================
+        // 8. BAGIKAN REKAP KE WHATSAPP
+        // =========================================================================
 
-        const safeFormatKm = (raw) => {
-            if (raw === undefined || raw === null) return '';
-            const trimmed = String(raw).trim();
-            if (trimmed === '') return '';
-            const num = Number(trimmed);
-            if (Number.isNaN(num)) return '';
-            return typeof formatKmTanpaKoma === 'function' ? formatKmTanpaKoma(num) : String(num);
-        };
-
-        const formatJumlahMasuk = (raw) => {
-            if (raw === undefined || raw === null) return '-';
-            const trimmed = String(raw).trim();
-            if (trimmed === '') return '-';
-
-            if (/[a-zA-Z]/.test(trimmed)) return trimmed;
-
-            const normalized = trimmed.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
-            const num = Number(normalized);
-            if (Number.isNaN(num)) return trimmed;
-
-            const formattedNum = num.toLocaleString('id-ID', {
-                minimumFractionDigits: 0,
-                maximumFractionDigits: 3
-            });
-            return `${formattedNum} KL`;
-        };
-
-        const listCache = Array.isArray(cacheDataBaris) ? cacheDataBaris : [];
-
-        const cariDiDataPengiriman = (tr, dbId, nopol, tanggal) => {
-            const byCache = listCache.find(item => String(item?.dbId) === String(dbId));
-            if (byCache) {
-                return {
-                    ...byCache,
-                    jumlah_masuk: byCache.jumlah_masuk ?? byCache.qty ?? ''
-                };
+        function shareToWhatsApp() {
+            const filtered = getFilteredRowsWithIndex();
+            if (filtered.length === 0) {
+                showToast('Tidak ada data untuk dikirim ke WhatsApp.');
+                return;
             }
 
-            const sumber =
-                (typeof data_pengiriman !== 'undefined' && data_pengiriman) ||
-                window.data_pengiriman ||
-                null;
+            const bulanLabel = document.getElementById('filterBulan').selectedOptions[0]?.text || 'SEMUA BULAN';
+            const nopolLabel = document.getElementById('filterNopol').value === 'ALL' ? 'SEMUA UNIT' : document.getElementById('filterNopol').value;
 
-            if (!sumber) return null;
+            let sumKm = 0;
+            let sumLiter = 0;
 
-            const pengirimanId =
-                tr.dataset.pengirimanId ||
-                tr.dataset.pengiriman_id ||
-                tr.dataset.idPengiriman ||
-                '';
-
-            if (sumber instanceof Map) {
-                return sumber.get(pengirimanId) || sumber.get(dbId) || null;
-            }
-
-            if (Array.isArray(sumber)) {
-                if (pengirimanId) {
-                    const byPengirimanId = sumber.find(item =>
-                        String(item?.id ?? item?.pengiriman_id ?? '') === String(pengirimanId)
-                    );
-                    if (byPengirimanId) return byPengirimanId;
-                }
-
-                const byKmId = sumber.find(item =>
-                    String(item?.km_id ?? item?.km_perjalanan_id ?? item?.id ?? '') === String(dbId)
-                );
-                if (byKmId) return byKmId;
-
-                if (nopol && tanggal) {
-                    const tglKey = String(tanggal).slice(0, 10);
-                    return sumber.find(item => {
-                        const itemNopol = String(item?.nopol ?? item?.no_polisi ?? item?.plat ?? '').trim().toUpperCase();
-                        const itemTgl = String(item?.tanggal ?? item?.tgl_pengiriman ?? item?.created_at ?? '').slice(0, 10);
-                        return itemNopol === nopol.toUpperCase() && itemTgl === tglKey;
-                    }) || null;
-                }
-            }
-
-            if (typeof sumber === 'object') {
-                return sumber[pengirimanId] || sumber[dbId] || null;
-            }
-
-            return null;
-        };
-
-        const blokPesan = rows.map(tr => {
-            const dbId = tr.dataset.dbId;
-            const tglFormatted = formatTanggalIndo(tr.dataset.tanggal);
-            const nopol = tr.dataset.nopol?.trim() || '-';
-            const kapasitasUnit = tr.dataset.kapasitas?.trim() || tr.dataset.unitKet?.trim() || '';
-            const unitLine = kapasitasUnit ? `${nopol}  ( ${kapasitasUnit} )` : nopol;
-
-            const recordPengiriman = cariDiDataPengiriman(tr, dbId, nopol, tr.dataset.tanggal);
-
-            const dari = 'workshop';
-            const tujuan =
-                tr.dataset.tujuan?.trim() ||
-                recordPengiriman?.tujuan?.trim() ||
-                recordPengiriman?.nama_customer?.trim() ||
-                '-';
-
-            const rawJumlahMasuk =
-                tr.dataset.jumlahMasuk !== undefined && tr.dataset.jumlahMasuk !== ''
-                    ? tr.dataset.jumlahMasuk
-                    : (tr.dataset.jumlah_masuk !== undefined && tr.dataset.jumlah_masuk !== ''
-                        ? tr.dataset.jumlah_masuk
-                        : (recordPengiriman?.jumlah_masuk ?? recordPengiriman?.qty ?? recordPengiriman?.jumlahMasuk ?? ''));
-            const jumlah = formatJumlahMasuk(rawJumlahMasuk);
-
-            const catatan =
-                tr.dataset.keterangan?.trim() ||
-                tr.dataset.catatan?.trim() ||
-                tr.dataset.lokasi?.trim() ||
-                recordPengiriman?.keterangan?.trim() ||
-                '';
-
-            const awalStr = safeFormatKm(document.getElementById(`km-awal-${dbId}`)?.value);
-            const pengisianStr = safeFormatKm(document.getElementById(`km-pengisian-${dbId}`)?.value);
-            const bongkarStr = safeFormatKm(document.getElementById(`km-bongkar-${dbId}`)?.value);
-            const akhirStr = safeFormatKm(document.getElementById(`km-akhir-${dbId}`)?.value);
-
-            const detailLines = [
-                `Dari        = ${dari}`,
-                `Tujuan      = ${tujuan}`,
-                `Jumlah.     = ${jumlah}`
+            const lines = [
+                `*LAPORAN KM PERJALANAN UNIT*`,
+                `Periode: ${bulanLabel} | Unit: ${nopolLabel}`,
+                `----------------------------------------`
             ];
 
-            if (awalStr) detailLines.push(`Km Awal     = ${awalStr}`);
-            if (pengisianStr) detailLines.push(`Km petro    = ${pengisianStr}`);
-            if (bongkarStr) detailLines.push(`Km Bongkar  = ${bongkarStr}`);
-            if (akhirStr) detailLines.push(`Km Akhir.   = ${akhirStr}`);
-            if (catatan) detailLines.push(`( ${catatan} )`);
+            filtered.forEach(({ row }, i) => {
+                const m = computeRowMetrics(row);
+                sumKm += m.totalPerjalanan;
+                sumLiter += m.fuel.hasilLiter;
 
-            return [
-                `Tanggal ${tglFormatted}`,
-                unitLine,
-                '',
-                ...detailLines
-            ].join('\n');
-        });
-
-        const txt = blokPesan.join('\n\n');
-        let editor = document.getElementById('waTextEditor');
-        let modal = document.getElementById('waModal');
-
-        if (!modal) {
-            modal = document.createElement('div');
-            modal.id = 'waModal';
-            modal.style.cssText = [
-                'display:none',
-                'position:fixed',
-                'inset:0',
-                'z-index:9999',
-                'background:rgba(0,0,0,0.6)',
-                'padding:20px',
-                'overflow:auto'
-            ].join(';');
-
-            const box = document.createElement('div');
-            box.style.cssText = [
-                'max-width:600px',
-                'margin:40px auto',
-                'background:#1e293b',
-                'color:#fff',
-                'padding:16px',
-                'border-radius:10px',
-                'box-shadow:0 10px 30px rgba(0,0,0,0.4)'
-            ].join(';');
-
-            const title = document.createElement('div');
-            title.textContent = 'Preview Pesan WhatsApp KM Perjalanan';
-            title.style.cssText = 'font-weight:bold;margin-bottom:10px;';
-
-            editor = document.createElement('textarea');
-            editor.id = 'waTextEditor';
-            editor.rows = 14;
-            editor.style.cssText = [
-                'width:100%',
-                'box-sizing:border-box',
-                'padding:10px',
-                'border-radius:6px',
-                'border:1px solid #475569',
-                'background:#0f172a',
-                'color:#f8fafc',
-                'font-family:monospace',
-                'font-size:13px'
-            ].join(';');
-
-            const btnRow = document.createElement('div');
-            btnRow.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-top:12px;';
-
-            const btnClose = document.createElement('button');
-            btnClose.type = 'button';
-            btnClose.textContent = 'Tutup';
-            btnClose.style.cssText = 'padding:8px 14px;border-radius:6px;border:none;background:#475569;color:#fff;cursor:pointer;';
-            btnClose.onclick = () => { modal.style.display = 'none'; };
-
-            const btnSend = document.createElement('button');
-            btnSend.type = 'button';
-            btnSend.textContent = 'Kirim ke WhatsApp';
-            btnSend.style.cssText = 'padding:8px 14px;border-radius:6px;border:none;background:#16a34a;color:#fff;font-weight:bold;cursor:pointer;';
-            btnSend.onclick = sendToWhatsApp;
-
-            btnRow.appendChild(btnClose);
-            btnRow.appendChild(btnSend);
-            box.appendChild(title);
-            box.appendChild(editor);
-            box.appendChild(btnRow);
-            modal.appendChild(box);
-            document.body.appendChild(modal);
-        }
-
-        if (!editor) {
-            editor = modal.querySelector('textarea');
-        }
-
-        editor.value = txt;
-        modal.style.display = 'block';
-    }
-
-    window.kirimWhatsAppKmPerjalanan = openWaModalKmPerjalanan;
-
-    function sendToWhatsApp() {
-        const teks = document.getElementById('waTextEditor')?.value || '';
-        if (!teks.trim()) {
-            alert("⚠️ Teks laporan masih kosong.");
-            return;
-        }
-        window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(teks), "_blank");
-        const modal = document.getElementById('waModal');
-        if (modal) modal.style.display = 'none';
-    }
-
-    function onManualEditKmAwal(dbId) {
-        const awalEl = document.getElementById(`km-awal-${dbId}`);
-        if (awalEl) {
-            awalEl.dataset.manualEdited = awalEl.value !== '' ? 'true' : 'false';
-        }
-        hitungTotalKmBaris(dbId);
-    }
-
-    function onInputKmAkhir(dbId) {
-        hitungTotalKmBaris(dbId);
-
-        const rows = Array.from(document.querySelectorAll('#km-perjalanan-body tr[data-db-id]'));
-        const currentIndex = rows.findIndex(r => String(r.dataset.dbId) === String(dbId));
-        if (currentIndex === -1) return;
-
-        const currentTr = rows[currentIndex];
-        const targetNopolClean = currentTr.dataset.nopolClean;
-        let rollingKmAkhir = document.getElementById(`km-akhir-${dbId}`)?.value || '';
-
-        for (let i = currentIndex + 1; i < rows.length; i++) {
-            const nextTr = rows[i];
-            if (nextTr.dataset.nopolClean !== targetNopolClean) continue;
-
-            const nextDbId = nextTr.dataset.dbId;
-            const nextAwalEl = document.getElementById(`km-awal-${nextDbId}`);
-            const nextAkhirEl = document.getElementById(`km-akhir-${nextDbId}`);
-
-            if (nextAwalEl) {
-                const valSaatIni = parseFloat(nextAwalEl.value) || 0;
-                if (nextAwalEl.dataset.manualEdited !== 'true' || valSaatIni === 0) {
-                    nextAwalEl.value = rollingKmAkhir;
-                    nextAwalEl.dataset.manualEdited = 'false';
-                    hitungTotalKmBaris(nextDbId);
-                }
-            }
-
-            if (nextAkhirEl && nextAkhirEl.value !== '') {
-                rollingKmAkhir = nextAkhirEl.value;
-            } else {
-                break;
-            }
-        }
-    }
-
-    function hitungTotalKmBaris(dbId) {
-        const awalEl = document.getElementById(`km-awal-${dbId}`);
-        const pengisianEl = document.getElementById(`km-pengisian-${dbId}`);
-        const bongkarEl = document.getElementById(`km-bongkar-${dbId}`);
-        const akhirEl = document.getElementById(`km-akhir-${dbId}`);
-
-        const diffPengisianEl = document.getElementById(`km-diff-pengisian-${dbId}`);
-        const diffBongkarEl = document.getElementById(`km-diff-bongkar-${dbId}`);
-        const totalEl = document.getElementById(`km-total-${dbId}`);
-        if (!awalEl || !akhirEl || !totalEl) return;
-
-        const hasAwal = awalEl.value !== '';
-        const hasPengisian = pengisianEl && pengisianEl.value !== '';
-        const hasBongkar = bongkarEl && bongkarEl.value !== '';
-        const hasAkhir = akhirEl.value !== '';
-
-        const awalVal = parseFloat(awalEl.value) || 0;
-        const pengisianVal = hasPengisian ? (parseFloat(pengisianEl.value) || 0) : 0;
-        const bongkarVal = hasBongkar ? (parseFloat(bongkarEl.value) || 0) : 0;
-        const akhirVal = parseFloat(akhirEl.value) || 0;
-
-        const jarakPengisian = (hasAwal && hasPengisian) ? (pengisianVal - awalVal) : 0;
-        const jarakBongkar = (hasPengisian && hasBongkar) ? (bongkarVal - pengisianVal) : 0;
-        const total = (hasAwal && hasAkhir) ? (akhirVal - awalVal) : 0;
-
-        if (diffPengisianEl) {
-            diffPengisianEl.innerText = `/ ${formatKmTanpaKoma(jarakPengisian)} km`;
-        }
-        if (diffBongkarEl) {
-            diffBongkarEl.innerText = `/ ${formatKmTanpaKoma(jarakBongkar)} km`;
-        }
-
-        totalEl.innerText = `${formatKmTanpaKoma(total)} km`;
-        totalEl.setAttribute('data-value', total);
-
-        const tr = totalEl.closest('tr');
-        const npKey = tr ? tr.dataset.nopolClean : '';
-        const kmlEl = document.getElementById(`km-per-liter-${dbId}`);
-        const kmlVal = hitungKmPerLiter(npKey, total);
-        if (kmlEl) {
-            kmlEl.innerText = formatKmPerLiter(kmlVal);
-            kmlEl.setAttribute('data-value', kmlVal);
-        }
-
-        hitungTotalKmKeseluruhan();
-    }
-
-    function hitungTotalKmKeseluruhan() {
-        const tfoot = document.getElementById('km-perjalanan-foot');
-        if (!tfoot) return;
-
-        const rows = document.querySelectorAll('#km-perjalanan-body tr[data-db-id]');
-        let sumTotal = 0;
-        let sumKml = 0;
-        const sumPerUnit = {};
-        allowedNopolList.forEach(np => { sumPerUnit[np] = 0; });
-
-        rows.forEach(tr => {
-            const dbId = tr.dataset.dbId;
-            const nopol = tr.dataset.nopol;
-            const totalEl = document.getElementById(`km-total-${dbId}`);
-            const val = parseFloat(totalEl?.getAttribute('data-value')) || 0;
-            sumTotal += val;
-            if (sumPerUnit[nopol] !== undefined) {
-                sumPerUnit[nopol] += val;
-            }
-            const kmlVal = parseFloat(document.getElementById(`km-per-liter-${dbId}`)?.getAttribute('data-value')) || 0;
-            sumKml += kmlVal;
-        });
-
-        porsiUnitConfigs.forEach((cfg) => {
-            if (sumPerUnit[cfg.nopol] > 0) {
-                mapKmUnit[cfg.nopol] = sumPerUnit[cfg.nopol];
-            }
-        });
-
-        tfoot.innerHTML = `
-            <tr>
-                <td colspan="8" class="px-1.5 py-1 text-right uppercase tracking-wider">TOTAL KM PERJALANAN:</td>
-                <td class="px-1.5 py-1 border-r border-slate-300 text-right font-mono tabular-nums font-bold text-red-600 bg-red-100/70 text-[10px]">${formatKmTanpaKoma(sumTotal)} km</td>
-                <td class="px-1.5 py-1 text-right font-mono tabular-nums font-bold text-blue-900 bg-blue-100/70 text-[10px]">${formatKmPerLiter(sumKml)}</td>
-            </tr>
-        `;
-    }
-
-    function kumpulkanPayloadKmPerjalanan() {
-        const rows = document.querySelectorAll('#km-perjalanan-body tr[data-db-id]');
-        const toUpdate = [];
-        const toInsert = [];
-
-        rows.forEach(tr => {
-            const rawId = tr.dataset.dbId;
-            const dbId = /^\d+$/.test(rawId) ? Number(rawId) : rawId;
-            const nopol = tr.dataset.nopol || null;
-            const tanggal = tr.dataset.tanggal || null;
-            const tujuan = tr.dataset.tujuan || null;
-            const barisCache = cacheDataBaris.find(b => String(b.dbId) === String(rawId)) || {
-                tanggal,
-                nopol,
-                tujuan
-            };
-            const savedExisting = getSavedKmRecord(barisCache);
-            const existingRowId = (savedExisting && savedExisting.id !== undefined && savedExisting.id !== null)
-                ? savedExisting.id
-                : (tr.dataset.savedId || null);
-
-            const kmAwal = parseKmNumber(document.getElementById(`km-awal-${rawId}`)?.value);
-            const kmPengisian = parseKmNumber(document.getElementById(`km-pengisian-${rawId}`)?.value);
-            const kmBongkar = parseKmNumber(document.getElementById(`km-bongkar-${rawId}`)?.value);
-            const kmAkhir = parseKmNumber(document.getElementById(`km-akhir-${rawId}`)?.value);
-
-            const totalPerjalanan = (kmAwal !== 0 && kmAkhir !== 0) ? (kmAkhir - kmAwal) : 0;
-
-            const fields = {
-                id_pengiriman: dbId,
-                periode_bulan: currentPeriodeStr,
-                tanggal: tanggal,
-                nopol: nopol,
-                tujuan: tujuan,
-                km_awal: kmAwal,
-                km_pengisian: kmPengisian,
-                km_bongkar: kmBongkar,
-                km_akhir: kmAkhir,
-                total_perjalanan: totalPerjalanan,
-                updated_at: new Date().toISOString()
-            };
-
-            if (existingRowId !== null && existingRowId !== '') {
-                toUpdate.push({ id: existingRowId, ...fields });
-            } else {
-                toInsert.push(fields);
-            }
-        });
-
-        return { toUpdate, toInsert };
-    }
-
-    async function simpanKmPerjalananTanpaDuplikat() {
-        const { toUpdate, toInsert } = kumpulkanPayloadKmPerjalanan();
-
-        for (const item of toUpdate) {
-            const { id, ...updateFields } = item;
-            const { error: errUpd } = await _supabase
-                .from('km_perjalanan_unit')
-                .update(updateFields)
-                .eq('id', id);
-            if (errUpd) throw errUpd;
-        }
-
-        if (toInsert.length > 0) {
-            const { error: errIns } = await _supabase
-                .from('km_perjalanan_unit')
-                .upsert(toInsert, { onConflict: 'id_pengiriman' });
-            if (errIns) throw errIns;
-        }
-    }
-
-    function exportToExcel() {
-        const table = document.getElementById("tabel-km-perjalanan");
-        if (!table) return;
-        const rows = table.querySelectorAll("tr");
-        let excelData = [];
-
-        rows.forEach((row) => {
-            if (row.style.display === "none") return;
-
-            let rowData = [];
-            const cells = row.querySelectorAll("th, td");
-
-            cells.forEach((cell) => {
-                const input = cell.querySelector("input");
-                if (input) {
-                    rowData.push(input.value || input.placeholder || "0");
-                } else {
-                    rowData.push(cell.innerText.replace("Rp ", "").trim());
-                }
+                lines.push(
+                    `${i + 1}. *${formatDDMM(row.tanggal)} - ${row.nopol}*`,
+                    `   Tujuan: ${row.tujuan} (${row.lokasi})`,
+                    `   KM: ${formatAngka(m.awal)} -> ${formatAngka(m.akhir)} | Total: *${formatAngka(m.totalPerjalanan)} km*`,
+                    `   BBM (${m.fuel.labelPembagi}): *${m.fuel.formatted} Liter*`
+                );
             });
 
-            if (rowData.length > 0) {
-                excelData.push(rowData);
-            }
-        });
+            lines.push(
+                `----------------------------------------`,
+                `*TOTAL PERJALANAN:* ${formatAngka(sumKm)} km`,
+                `*TOTAL ESTIMASI BBM:* ${sumLiter.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Liter`
+            );
 
-        const ws = XLSX.utils.aoa_to_sheet(excelData);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "KM Perjalanan Unit");
+            const text = lines.join('\n');
 
-        const bulanDropdown = document.getElementById('km-filter-bulan');
-        const textBulan = bulanDropdown?.options[bulanDropdown.selectedIndex]?.text || "Export";
-        XLSX.writeFile(wb, `KM_Perjalanan_Unit_${textBulan.replace(/[^a-zA-Z0-9]/g, "_")}.xlsx`);
-    }
+            // Salin ke clipboard juga sebagai cadangan
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+            } catch (e) {}
 
-    async function simpanSemuaKeSupabase() {
-        try {
-            await simpanKmPerjalananTanpaDuplikat();
-
-            alert("✅ Sukses menyimpan ");
-            await fetchAllData();
-
-        } catch (err) {
-            console.error(err);
-            alert("❌ Gagal menyimpan data: " + err.message);
+            const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+            window.open(waUrl, '_blank');
+            showToast('Membuka WhatsApp & menyalin rekap ke clipboard!');
         }
-    }
 
-    window.onload = function() { 
-        inisialisasiDropdownBulan(); 
-        fetchAllData(); 
-    };
+        // =========================================================================
+        // 9. EVENT LISTENER FILTER & INIT
+        // =========================================================================
+
+        document.getElementById('filterBulan').addEventListener('change', renderTable);
+        document.getElementById('filterNopol').addEventListener('change', renderTable);
+        document.getElementById('filterStartDate').addEventListener('change', renderTable);
+        document.getElementById('filterEndDate').addEventListener('change', renderTable);
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadAndMergeData();
+        });
     </script>
 </body>
 </html>
