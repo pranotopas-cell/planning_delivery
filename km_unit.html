@@ -776,7 +776,7 @@
             const tglFormatted = formatTanggalIndo(tr.dataset.tanggal);
             const nopol = tr.dataset.nopol?.trim() || '-';
             const kapasitasUnit = tr.dataset.kapasitas?.trim() || tr.dataset.unitKet?.trim() || '';
-            const unitLine = kapasitasUnit ? `${nopol}  ( ${kapasitasUnit} )` : nopol;
+            const unitLine = kapasitasUnit ? `${nopol}  ( ${kapasUnit} )` : nopol;
 
             const recordPengiriman = cariDiDataPengiriman(tr, dbId, nopol, tr.dataset.tanggal);
 
@@ -806,6 +806,7 @@
             const pengisianStr = safeFormatKm(document.getElementById(`km-pengisian-${dbId}`)?.value);
             const bongkarStr = safeFormatKm(document.getElementById(`km-bongkar-${dbId}`)?.value);
             const akhirStr = safeFormatKm(document.getElementById(`km-akhir-${dbId}`)?.value);
+            const totalKmText = document.getElementById(`km-total-${dbId}`)?.innerText.trim() || '0 km';
 
             const detailLines = [
                 `Dari        = ${dari}`,
@@ -817,6 +818,7 @@
             if (pengisianStr) detailLines.push(`Km Depo     = ${pengisianStr}`);
             if (bongkarStr) detailLines.push(`Km Bongkar  = ${bongkarStr}`);
             if (akhirStr) detailLines.push(`Km Akhir.   = ${akhirStr}`);
+            detailLines.push(`Total Km    = ${totalKmText}`);
             if (catatan) detailLines.push(`( ${catatan} )`);
 
             return [
