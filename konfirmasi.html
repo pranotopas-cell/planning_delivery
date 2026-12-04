@@ -280,7 +280,7 @@
     </div>
 
     <datalist id="list_cust">
-        <option value="08158841410">TEST- PRANS</option>
+        <option value="08158841410">TEST - PRANS</option>
         <option value="082154201859">PAN - DODIK HARIANTO</option>
         <option value="082255430046">PAN - BUNGA SIHOMBING</option>
         <option value="082234422799">PAN - LIA NOVITA</option>
@@ -357,8 +357,10 @@
         const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         const NAMA_TABEL = 'data_pengiriman';
 
-        // Base URL halaman ini sendiri (otomatis ikut domain & path file saat ini)
-        const BASE_TRACKING_URL = window.location.origin + window.location.pathname;
+        // Otomatis pakai domain Vercel jika dibuka dari file lokal (file://)
+        const BASE_TRACKING_URL = window.location.protocol === 'file:'
+            ? 'https://corporateintegrated.vercel.app/konfirmasi.html'
+            : window.location.origin + window.location.pathname;
 
         const listUnitHino = ["KH8942GN", "KH8943GN", "KH8141GM"];
 
@@ -682,7 +684,7 @@
             const cleanTujuan = tujuan && tujuan !== '-' ? String(tujuan).trim().replace(/\s+/g, ' ') : '';
             const qtyTampil = formatSatuanKL(qty);
 
-            // Parameter link tracking: tgl (format YYYY-MM-DD sesuai Supabase) + nopol + tujuan
+            // Parameter link tracking: tgl (YYYY-MM-DD sesuai kolom tanggal Supabase) + nopol + tujuan
             const params = new URLSearchParams();
             if (cleanTgl) params.set('tgl', cleanTgl);
             if (cleanNopol) params.set('nopol', cleanNopol);
@@ -729,27 +731,41 @@ Operasional`;
             const qtyParam = (urlParams.get('qty') || '').trim();
             const card = document.getElementById('status-card');
 
-            if (!nopolClean && !tujuanParam) {
+            if (!tglParam || (!nopolClean && !tujuanParam)) {
                 renderErrorState(
                     card,
                     'fa-exclamation-triangle text-danger',
                     'Link Tidak Valid',
-                    'Parameter nopol dan tujuan tidak ditemukan pada tautan.'
+                    'Parameter tanggal, nopol, atau tujuan tidak lengkap pada tautan.'
                 );
                 return;
             }
 
             try {
-                const allRows = await fetchRecentShipments();
+                // Ambil hanya baris pada tanggal yang sesuai dengan parameter tgl di link (contoh: 2026-12-05 saja)
+                let rowsOnDate = [];
+                const exactDateRes = await _supabase
+                    .from(NAMA_TABEL)
+                    .select('*')
+                    .eq('tanggal', tglParam)
+                    .order('id', { ascending: false });
 
-                // Cocokkan nopol + tujuan + tgl (jika tgl tersedia di URL)
-                const matchedRows = allRows
+                if (!exactDateRes.error) {
+                    rowsOnDate = exactDateRes.data || [];
+                } else {
+                    const fallbackRows = await fetchRecentShipments();
+                    rowsOnDate = fallbackRows.filter(item => getRowDateStr(item) === tglParam);
+                }
+
+                // Filter ketat: tanggal harus sama persis dengan tglParam + nopol + tujuan cocok
+                const matchedRows = rowsOnDate
                     .filter(item => {
+                        const dbTgl = getRowDateStr(item);
                         const dbNopol = normalizeNopol(item.nopol || item.Nopol || item.unit || item.no_polisi || '');
+                        const okTgl = dbTgl === tglParam;
                         const okNopol = !nopolClean || dbNopol === nopolClean;
                         const okTujuan = !tujuanParam || matchesTujuanFleksibel(item, tujuanParam);
-                        const okTgl = !tglParam || getRowDateStr(item) === tglParam;
-                        return okNopol && okTujuan && okTgl;
+                        return okTgl && okNopol && okTujuan;
                     })
                     .sort((a, b) => getTimestamp(b) - getTimestamp(a));
 
@@ -758,27 +774,17 @@ Operasional`;
                         card,
                         'fa-search text-warning',
                         'Pengiriman Tidak Ditemukan',
-                        `Tidak ada data pengiriman untuk unit ${nopolRaw || '-'} tujuan ${tujuanParam || '-'}${tglParam ? ` pada tanggal ${tglParam}` : ''}.`
+                        `Tidak ada data pengiriman untuk unit ${nopolRaw || '-'} tujuan ${tujuanParam || '-'} pada tanggal ${tglParam}.`
                     );
                     return;
                 }
-
-                // Cek apakah sudah ada trip yang lebih baru untuk nopol yang sama (jika tglParam dipakai)
-                const hasNewerTripForUnit = Boolean(
-                    tglParam &&
-                    nopolClean &&
-                    allRows.some(item => {
-                        const dbNopol = normalizeNopol(item.nopol || item.Nopol || item.unit || item.no_polisi || '');
-                        const dbTgl = getRowDateStr(item);
-                        return dbNopol === nopolClean && dbTgl && dbTgl > tglParam;
-                    })
-                );
 
                 const activeData =
                     matchedRows.find(item => isProsesRow(item)) ||
                     matchedRows[0];
 
-                const delivered = isDeliveredRow(activeData) || hasNewerTripForUnit;
+                // Status dicek HANYA dari baris tanggal tersebut (tidak terpengaruh jadwal tanggal lain)
+                const delivered = isDeliveredRow(activeData);
                 const resolvedNopol = normalizeNopol(activeData.nopol || activeData.Nopol || activeData.unit || activeData.no_polisi || nopolRaw);
                 const isHinoUnit = listUnitHino.includes(resolvedNopol);
 
@@ -799,7 +805,7 @@ Operasional`;
 
                         <div class="notice-maintenance text-start">
                             <i class="fas fa-lock text-warning me-1"></i> 
-                            <strong>Pemberitahuan:</strong> BBM telah diterima di lokasi tujuan atau trip telah berakhir. Tautan status ini otomatis dinonaktifkan demi keamanan operasional.
+                            <strong>Pemberitahuan:</strong> BBM telah diterima di lokasi tujuan. Tautan status ini otomatis dinonaktifkan demi keamanan operasional.
                         </div>
                     `;
                 } else {
@@ -809,7 +815,7 @@ Operasional`;
                     const rawQtyDb = activeData.jumlah_keluar || activeData.jumlah_masuk || activeData.qty || qtyParam || '0';
                     const qtyVal = escapeHtml(formatSatuanKL(rawQtyDb));
                     const tujuanVal = escapeHtml(activeData.delivery_to || activeData.Tujuan || activeData.tujuan || activeData.lokasi || tujuanParam || '-');
-                    const tglTrip = escapeHtml(activeData.tanggal || activeData.Tanggal || activeData.tgl_pengiriman || '-');
+                    const tglTrip = escapeHtml(activeData.tanggal || activeData.Tanggal || activeData.tgl_pengiriman || tglParam || '-');
                     const statusLabel = escapeHtml(normalizeText(activeData.status || activeData.Status || 'IN TRANSIT / PROSES'));
 
                     const cartrackUrl = databaseLinkCartrack[resolvedNopol];
