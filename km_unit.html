@@ -121,7 +121,7 @@
                     <input type="date" id="km-tgl-sampai" onchange="renderTabelKmPerjalanan()" class="p-0.5 font-semibold border border-slate-300 rounded bg-white text-[8px] focus:outline-none focus:border-blue-500">
                 </div>
 
-                <button type="button" onclick="openWaModalKmPerjalanan()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[8.5px] py-0.5 px-2 rounded shadow-2xs transition flex items-center gap-1 cursor-pointer">
+                <button type="button" id="btn-wa-km-perjalanan" data-wa-action="open" onclick="openWaModalKmPerjalanan()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[8.5px] py-0.5 px-2 rounded shadow-2xs transition flex items-center gap-1 cursor-pointer relative z-20 pointer-events-auto">
                     WHATSAPP
                 </button>
             </div>
@@ -940,7 +940,7 @@
             const nopol = tr.dataset.nopol?.trim() || '-';
             const ritLabel = formatRitLabel(parseInt(tr.dataset.ritKe || '0'), parseInt(tr.dataset.totalRitHariIni || '1'));
             const kapasitasUnit = tr.dataset.kapasitas?.trim() || tr.dataset.unitKet?.trim() || ritLabel;
-            const unitLine = kapasitasUnit ? `${nopol}  ( ${kapasUnit} )` : nopol;
+            const unitLine = kapasitasUnit ? `${nopol}  ( ${kapasitasUnit} )` : nopol;
 
             const recordPengiriman = cariDiDataPengiriman(tr, dbId, nopol, tr.dataset.tanggal);
 
@@ -987,6 +987,7 @@
             if (bongkarStr) detailLines.push(`Km Bongkar  = ${bongkarStr}`);
             if (akhirStr) detailLines.push(`Km Akhir.   = ${akhirStr}`);
             detailLines.push(`Total Km    = ${totalKmText}`);
+            detailLines.push(`Ket.        = ${catatan || '-'}`);
             if (catatan) detailLines.push(`( ${catatan} )`);
 
             return [
@@ -998,8 +999,8 @@
         });
 
         const txt = blokPesan.join('\n\n');
-        let editor = document.getElementById('waTextEditor');
         let modal = document.getElementById('waModal');
+        let editor = document.getElementById('waTextEditor');
 
         if (!modal) {
             modal = document.createElement('div');
@@ -1008,8 +1009,8 @@
                 'display:none',
                 'position:fixed',
                 'inset:0',
-                'z-index:9999',
-                'background:rgba(0,0,0,0.6)',
+                'z-index:99999',
+                'background:rgba(0,0,0,0.65)',
                 'padding:20px',
                 'overflow:auto'
             ].join(';');
@@ -1049,15 +1050,25 @@
 
             const btnClose = document.createElement('button');
             btnClose.type = 'button';
+            btnClose.id = 'btnCloseWaModal';
             btnClose.textContent = 'Tutup';
             btnClose.style.cssText = 'padding:8px 14px;border-radius:6px;border:none;background:#475569;color:#fff;cursor:pointer;';
-            btnClose.onclick = () => { modal.style.display = 'none'; };
+            btnClose.addEventListener('click', function(ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                modal.style.display = 'none';
+            });
 
             const btnSend = document.createElement('button');
             btnSend.type = 'button';
+            btnSend.id = 'btnSendWaModal';
             btnSend.textContent = 'Kirim ke WhatsApp';
             btnSend.style.cssText = 'padding:8px 14px;border-radius:6px;border:none;background:#16a34a;color:#fff;font-weight:bold;cursor:pointer;';
-            btnSend.onclick = sendToWhatsApp;
+            btnSend.addEventListener('click', function(ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                sendToWhatsApp();
+            });
 
             btnRow.appendChild(btnClose);
             btnRow.appendChild(btnSend);
@@ -1072,22 +1083,56 @@
             editor = modal.querySelector('textarea');
         }
 
-        editor.value = txt;
+        if (editor) {
+            editor.value = txt;
+        }
+        modal.style.zIndex = '99999';
         modal.style.display = 'block';
     }
 
+    window.openWaModalKmPerjalanan = openWaModalKmPerjalanan;
     window.kirimWhatsAppKmPerjalanan = openWaModalKmPerjalanan;
         
     function sendToWhatsApp() {
-        const teks = document.getElementById('waTextEditor')?.value || '';
-        if (!teks.trim()) {
+        const editorEl = document.getElementById('waTextEditor') || document.querySelector('#waModal textarea');
+        const teks = editorEl ? editorEl.value : '';
+        if (!teks || !teks.trim()) {
             alert("⚠️ Teks laporan masih kosong.");
             return;
         }
-        window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(teks), "_blank");
+        const waUrl = "https://api.whatsapp.com/send?text=" + encodeURIComponent(teks);
+        const win = window.open(waUrl, "_blank", "noopener,noreferrer");
+        if (!win) {
+            window.location.href = waUrl;
+        }
         const modal = document.getElementById('waModal');
         if (modal) modal.style.display = 'none';
     }
+
+    window.sendToWhatsApp = sendToWhatsApp;
+
+    function bindWhatsAppTrigger() {
+        const waBtn = document.getElementById('btn-wa-km-perjalanan');
+        if (waBtn && !waBtn.dataset.waBound) {
+            waBtn.dataset.waBound = 'true';
+            waBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                openWaModalKmPerjalanan();
+            });
+        }
+    }
+
+    document.addEventListener('click', function(e) {
+        const waBtn = e.target.closest('[data-wa-action="open"], #btn-wa-km-perjalanan');
+        if (waBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            openWaModalKmPerjalanan();
+        }
+    }, true);
+
+    document.addEventListener('DOMContentLoaded', bindWhatsAppTrigger);
 
     function onManualEditKmAwal(dbId) {
         const awalEl = document.getElementById(`km-awal-${dbId}`);
@@ -1214,7 +1259,7 @@
                 <td colspan="9" class="px-1.5 py-1 text-right uppercase tracking-wider">TOTAL KM PERJALANAN:</td>
                 <td class="px-1.5 py-1 border-r border-slate-300 text-right font-mono tabular-nums font-bold text-red-600 bg-red-100/70 text-[10px]">${formatKmTanpaKoma(sumTotal)} km</td>
                 <td class="px-1.5 py-1 border-r border-slate-300 text-right font-mono tabular-nums font-bold text-blue-900 bg-blue-100/70 text-[10px]">${formatKmPerLiter(sumKml)}</td>
-                <td class="px-1.5 py-1 bg-slate-100"></td>
+                <td class="px-1.5 py-0.5 bg-slate-100"></td>
             </tr>
         `;
     }
@@ -1343,6 +1388,7 @@
     }
 
     window.onload = function() { 
+        bindWhatsAppTrigger();
         inisialisasiDropdownBulan(); 
         fetchAllData(); 
     };
