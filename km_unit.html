@@ -42,6 +42,10 @@
                 max-width: 100% !important;
                 page-break-inside: avoid !important;
             }
+            #ttd-ide-panel {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
             .overflow-x-auto { 
                 overflow: visible !important; 
             }
@@ -88,7 +92,7 @@
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-1.5 border-b border-slate-200 pb-1 gap-1">
             <div class="flex flex-wrap items-center gap-2">
                 <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wide flex items-center gap-1">
-                    KM PERJALANAN UNIT
+               REKAPAN MONITORING FUEL TRUCK
                 </h3>
                 <span class="text-[8px] text-slate-500 font-medium">(Total Perjalanan = KM Akhir - KM Awal | Sumber Tujuan & Lokasi: data_pengiriman)</span>
             </div>
@@ -127,27 +131,41 @@
             <table class="w-full text-[9px] text-left custom-table" id="tabel-km-perjalanan">
                 <thead class="bg-slate-200 text-slate-900 font-bold border-b border-slate-400 text-[8px] uppercase">
                     <tr>
-                        <th class="px-1 py-1 text-center border-r border-slate-300 w-[6.5%] uppercase">TANGGAL</th>
-                        <th class="px-1 py-1 text-center border-r border-slate-300 w-[8.5%] uppercase">NOPOL</th>
-                        <th class="px-1 py-1 text-center border-r border-slate-300 w-[14.5%] uppercase">TUJUAN</th>
-                        <th class="px-1 py-1 text-center border-r border-slate-300 w-[12.5%] uppercase">LOKASI</th>
-                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[9.5%] uppercase">KM AWAL ( PULL )</th>
-                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[12.5%] uppercase">KM PENGISIAN</th>
-                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[12.5%] uppercase">KM BONGKAR( LOKASI)</th>
-                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[9.5%] uppercase">KM AKHIR ( PULL)</th>
-                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[10%] uppercase">TOTAL PERJALANAN</th>
-                        <th class="px-1 py-1 text-center bg-slate-300/70 w-[6.5%] uppercase">ESTMASIN BBM</th>
+                        <th class="px-1 py-1 text-center border-r border-slate-300 w-[5.5%] uppercase">TANGGAL</th>
+                        <th class="px-1 py-1 text-center border-r border-slate-300 w-[7.5%] uppercase">NOPOL</th>
+                        <th class="px-1 py-1 text-center border-r border-slate-300 w-[4%] uppercase">QTY</th>
+                        <th class="px-1 py-1 text-center border-r border-slate-300 w-[11.5%] uppercase">TUJUAN</th>
+                        <th class="px-1 py-1 text-center border-r border-slate-300 w-[10%] uppercase">LOKASI</th>
+                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[8%] uppercase">KM AWAL ( PULL )</th>
+                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[10.5%] uppercase">KM PENGISIAN</th>
+                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[10.5%] uppercase">KM BONGKAR( LOKASI)</th>
+                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[8%] uppercase">KM AKHIR ( PULL)</th>
+                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[8%] uppercase">TOTAL PERJALANAN</th>
+                        <th class="px-1 py-1 text-center bg-slate-300/70 border-r border-slate-400 w-[5.5%] uppercase">ESTMASIN BBM</th>
+                        <th class="px-1 py-1 text-center bg-slate-300/70 w-[11%] uppercase">KETERANGAN</th>
                     </tr>
                 </thead>
                 <tbody id="km-perjalanan-body" class="divide-y divide-slate-200 bg-white font-medium text-[9px]">
                     <tr>
-                        <td colspan="10" class="text-center py-3 text-slate-400 italic text-xs">Memuat data KM perjalanan unit...</td>
+                        <td colspan="12" class="text-center py-3 text-slate-400 italic text-xs">Memuat data KM perjalanan unit...</td>
                     </tr>
                 </tbody>
                 <tfoot id="km-perjalanan-foot" class="bg-slate-100 font-bold border-t-2 border-slate-400 text-slate-900 text-[9.5px]">
                     <!-- Total KM dinamis -->
                 </tfoot>
             </table>
+        </div>
+
+        <!-- TANDA TANGAN PT. INDO DHARMA ENERGI -->
+        <div id="ttd-ide-panel" class="mt-3 flex justify-end px-2">
+            <div class="w-56 text-center text-[9.5px] text-slate-800 leading-tight">
+                <div class="font-bold uppercase tracking-wide text-slate-900">PT. INDO DHARMA ENERGI</div>
+                <div class="text-[8.5px] text-slate-600 mt-0.5">Mengetahui / Menyetujui,</div>
+                <div class="h-14 flex items-center justify-center my-0.5">
+                    <img src="ide2.png" alt="Tanda Tangan PT. Indo Dharma Energi" class="max-h-14 w-auto object-contain">
+                </div>
+                <div class="border-t border-slate-500 pt-0.5 font-bold text-slate-900 uppercase">NURHAMIDA</div>
+            </div>
         </div>
     </div>
 
@@ -218,6 +236,24 @@
         return new Intl.NumberFormat('id-ID', {
             maximumFractionDigits: 0
         }).format(Math.round(num || 0));
+    }
+
+    function formatQtyTampilan(val) {
+        if (val === null || val === undefined || val === '') return '-';
+        const num = parseKmNumber(val);
+        if (num === 0) return String(val).trim() === '0' ? '0' : '-';
+        return num.toLocaleString('id-ID', {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 3
+        });
+    }
+
+    function escapeHtmlAttr(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
     }
 
     function formatDate(dateStr) {
@@ -392,7 +428,7 @@
 
             const punyaNilaiKm = (rec) =>
                 [rec.km_awal, rec.km_pengisian, rec.km_bongkar, rec.km_akhir]
-                    .some(v => parseKmNumber(v) > 0);
+                    .some(v => parseKmNumber(v) > 0) || Boolean((rec.keterangan || '').trim());
 
             (data || []).forEach(item => {
                 const itemPeriode = item.periode_bulan ? String(item.periode_bulan).trim() : '';
@@ -425,7 +461,7 @@
     async function fetchDeliveryData() {
         const tbody = document.getElementById('km-perjalanan-body');
         if (tbody) {
-            tbody.innerHTML = `<tr><td colspan="10" class="text-center py-3 text-slate-400 italic text-xs">Memuat data KM perjalanan unit...</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="12" class="text-center py-3 text-slate-400 italic text-xs">Memuat data KM perjalanan unit...</td></tr>`;
         }
 
         cacheDataBaris = [];
@@ -485,7 +521,7 @@
 
             if (data_pengiriman.length === 0) {
                 if (tbody) {
-                    tbody.innerHTML = `<tr><td colspan="10" class="text-center py-3 text-slate-400 text-xs">Tidak ada data pengiriman pada periode ini untuk unit terpilih.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="12" class="text-center py-3 text-slate-400 text-xs">Tidak ada data pengiriman pada periode ini untuk unit terpilih.</td></tr>`;
                 }
                 const tfoot = document.getElementById('km-perjalanan-foot');
                 if (tfoot) tfoot.innerHTML = "";
@@ -535,9 +571,116 @@
         } catch (err) {
             console.error(err);
             if (tbody) {
-                tbody.innerHTML = `<tr><td colspan="10" class="text-center py-3 text-red-500 font-semibold text-xs">Gagal mengambil data pengiriman: ${err.message}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="12" class="text-center py-3 text-red-500 font-semibold text-xs">Gagal mengambil data pengiriman: ${err.message}</td></tr>`;
             }
         }
+    }
+
+    function ekstrakUrutanRitDariLokasi(lokasiStr) {
+        const text = String(lokasiStr || '').trim();
+        if (!text) return null;
+
+        // Pola eksplisit: "RIT 1", "RIT-2", "RIT_3", "R1", "R-2", "RITASE 1", "RIT KE 2", "RIT KE-2"
+        const matchRit = text.match(/\b(?:RIT(?:ASE)?(?:\s*(?:KE|NO|#))?|R)\s*[-_:]?\s*(\d+)\b/i);
+        if (matchRit) {
+            const num = parseInt(matchRit[1], 10);
+            if (num > 0) return num;
+        }
+
+        // Pola urutan kata di lokasi: "1st / pertama / ke-1", "2nd / kedua / ke-2", dst.
+        const matchKe = text.match(/\bKE\s*[-_:]?\s*(\d+)\b/i);
+        if (matchKe) {
+            const num = parseInt(matchKe[1], 10);
+            if (num > 0) return num;
+        }
+
+        if (/\b(?:PERTAMA|1ST)\b/i.test(text)) return 1;
+        if (/\b(?:KEDUA|2ND)\b/i.test(text)) return 2;
+        if (/\b(?:KETIGA|3RD)\b/i.test(text)) return 3;
+        if (/\b(?:KEEMPAT|4TH)\b/i.test(text)) return 4;
+
+        return null;
+    }
+
+    function susunUrutanRitPerKelompok(items) {
+        // Kelompokkan berdasarkan (tanggal + nopol) namun pertahankan urutan hari/kelompok pada tabel
+        const kelompokMap = new Map();
+        items.forEach((baris, idx) => {
+            const key = `${ekstrakTanggalIso(baris.tanggal)}|${cleanNopol(baris.nopol)}`;
+            if (!kelompokMap.has(key)) {
+                kelompokMap.set(key, []);
+            }
+            kelompokMap.get(key).push({ baris, originalIdx: idx });
+        });
+
+        const hasil = [];
+        kelompokMap.forEach(entries => {
+            const totalRit = entries.length;
+            if (totalRit <= 1) {
+                const only = entries[0].baris;
+                hasil.push({
+                    baris: only,
+                    ritKe: 1,
+                    totalRitHariIni: 1,
+                    ritDariLokasi: ekstrakUrutanRitDariLokasi(only.lokasi) !== null
+                });
+                return;
+            }
+
+            // Urutkan berdasarkan nomor rit yang tertera di kolom lokasi bila ada; jika sama/tidak ada, pertahankan urutan asli
+            const indexed = entries.map((entry, pos) => ({
+                ...entry,
+                pos,
+                ritLokasi: ekstrakUrutanRitDariLokasi(entry.baris.lokasi)
+            }));
+
+            const punyaRitLokasi = indexed.some(e => e.ritLokasi !== null);
+            if (punyaRitLokasi) {
+                indexed.sort((a, b) => {
+                    const rankA = a.ritLokasi !== null ? a.ritLokasi : (a.pos + 1);
+                    const rankB = b.ritLokasi !== null ? b.ritLokasi : (b.pos + 1);
+                    if (rankA !== rankB) return rankA - rankB;
+                    return a.pos - b.pos;
+                });
+            }
+
+            const dipakai = new Set();
+            indexed.forEach((entry, i) => {
+                let nomorRit = entry.ritLokasi;
+                if (!nomorRit || dipakai.has(nomorRit)) {
+                    let kandidat = i + 1;
+                    while (dipakai.has(kandidat)) kandidat++;
+                    nomorRit = kandidat;
+                }
+                dipakai.add(nomorRit);
+                hasil.push({
+                    baris: entry.baris,
+                    ritKe: nomorRit,
+                    totalRitHariIni: totalRit,
+                    ritDariLokasi: entry.ritLokasi !== null
+                });
+            });
+        });
+
+        return hasil;
+    }
+
+    function formatRitLabel(ritKe, totalRitHariIni) {
+        if (!ritKe || totalRitHariIni <= 1) return '';
+        return `RIT ${ritKe}`;
+    }
+
+    function gabungkanKeteranganDenganRit(keteranganAsli, ritKe, totalRitHariIni) {
+        const ritLabel = formatRitLabel(ritKe, totalRitHariIni);
+        const cleanKet = String(keteranganAsli || '').trim();
+        if (!ritLabel) return cleanKet;
+
+        const cleanedWithoutRit = cleanKet
+            .replace(/^\s*\[\s*RIT\s*\d+\s*\]\s*[-–|:]?\s*/i, '')
+            .replace(/^\s*RIT\s*\d+\s*[-–|:]?\s*/i, '')
+            .trim();
+
+        return cleanedWithoutRit ? `${ritLabel} - ${cleanedWithoutRit}` : ritLabel;
     }
 
     /* RENDER TABEL KM PERJALANAN UNIT KHUSUS (KH 8734 GH, KH 8068 GR, L 9761 UJ) */
@@ -563,15 +706,18 @@
         });
 
         if (rowsFiltered.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="10" class="text-center py-3 text-slate-400 text-xs">Tidak ada data pengiriman pada periode/rentang tanggal ini untuk unit terpilih.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="12" class="text-center py-3 text-slate-400 text-xs">Tidak ada data pengiriman pada periode/rentang tanggal ini untuk unit terpilih.</td></tr>`;
             return;
         }
 
+        const rowsWithRit = susunUrutanRitPerKelompok(rowsFiltered);
         const lastKmAkhirPerNopol = {};
 
-        rowsFiltered.forEach(baris => {
+        rowsWithRit.forEach(({ baris, ritKe, totalRitHariIni, ritDariLokasi }) => {
             const dbId = baris.dbId;
             const npKey = cleanNopol(baris.nopol);
+            const ritLabel = formatRitLabel(ritKe, totalRitHariIni);
+
             const savedKm = getSavedKmRecord(baris);
 
             const savedAwalNum = parseKmNumber(savedKm.km_awal);
@@ -590,6 +736,8 @@
             const kmPengisianVal = (savedKm.km_pengisian !== undefined && savedKm.km_pengisian !== null && savedKm.km_pengisian !== '') ? parseKmNumber(savedKm.km_pengisian) : '';
             const kmBongkarVal = (savedKm.km_bongkar !== undefined && savedKm.km_bongkar !== null && savedKm.km_bongkar !== '') ? parseKmNumber(savedKm.km_bongkar) : '';
             const kmAkhirVal = (!isNaN(savedAkhirNum) && savedAkhirNum > 0) ? savedAkhirNum : '';
+            const rawKetSaved = (savedKm.keterangan !== undefined && savedKm.keterangan !== null) ? String(savedKm.keterangan) : '';
+            const keteranganVal = gabungkanKeteranganDenganRit(rawKetSaved, ritKe, totalRitHariIni);
 
             if (!isNaN(savedAkhirNum) && savedAkhirNum > 0) {
                 lastKmAkhirPerNopol[npKey] = savedAkhirNum;
@@ -616,13 +764,22 @@
             tr.dataset.savedId = savedKm.id !== undefined && savedKm.id !== null ? String(savedKm.id) : '';
             tr.dataset.nopol = baris.nopol;
             tr.dataset.nopolClean = npKey;
+            tr.dataset.qty = baris.qty !== undefined && baris.qty !== null ? String(baris.qty) : '';
             tr.dataset.tanggal = baris.tanggal || '';
             tr.dataset.tujuan = baris.tujuan || '';
             tr.dataset.lokasi = baris.lokasi || '';
+            tr.dataset.ritKe = String(ritKe);
+            tr.dataset.totalRitHariIni = String(totalRitHariIni);
+            tr.dataset.keterangan = keteranganVal;
+
+            const nopolBadgeHtml = ritLabel
+                ? `<div class="flex items-center justify-center gap-1">${baris.nopol}<span class="px-1 py-0 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[7.5px] font-extrabold leading-tight" title="${ritDariLokasi ? 'Urutan RIT dari lokasi' : 'Urutan RIT harian'}">${ritLabel}</span></div>`
+                : baris.nopol;
 
             tr.innerHTML = `
                 <td class="px-1 py-0.5 text-center border-r border-slate-200 font-mono tabular-nums text-[9px]">${formatDate(baris.tanggal)}</td>
-                <td class="px-1 py-0.5 text-center border-r border-slate-200 font-mono font-bold text-slate-800 text-[9px]">${baris.nopol}</td>
+                <td class="px-1 py-0.5 text-center border-r border-slate-200 font-mono font-bold text-slate-800 text-[9px]">${nopolBadgeHtml}</td>
+                <td class="px-0.5 py-0.5 text-center border-r border-slate-200 font-mono tabular-nums font-semibold text-slate-800 text-[8px]" title="${baris.qty ?? ''}">${formatQtyTampilan(baris.qty)}</td>
                 <td class="px-1.5 py-0.5 border-r border-slate-200 font-semibold text-slate-900 truncate" title="${baris.tujuan || ''}">${baris.tujuan || '-'}</td>
                 <td class="px-1.5 py-0.5 border-r border-slate-200 font-medium text-slate-700 truncate" title="${baris.lokasi || ''}">${baris.lokasi || '-'}</td>
                 <td class="px-1 py-0.5 border-r border-slate-200 bg-sky-50/40">
@@ -656,8 +813,14 @@
                 <td class="px-1.5 py-0.5 border-r border-slate-200 text-right font-mono tabular-nums font-bold text-red-600 bg-red-50/40 text-[9.5px]" id="km-total-${dbId}" data-value="${totalPerjalanan}">
                     ${formatKmTanpaKoma(totalPerjalanan)} km
                 </td>
-                <td class="px-1.5 py-0.5 text-right font-mono tabular-nums font-bold text-blue-900 bg-blue-50/40 text-[9.5px]" id="km-per-liter-${dbId}" data-value="${kmPerLiterVal}">
+                <td class="px-1.5 py-0.5 border-r border-slate-200 text-right font-mono tabular-nums font-bold text-blue-900 bg-blue-50/40 text-[9.5px]" id="km-per-liter-${dbId}" data-value="${kmPerLiterVal}">
                     ${formatKmPerLiter(kmPerLiterVal)}
+                </td>
+                <td class="px-1 py-0.5 bg-white">
+                    <input type="text" id="km-keterangan-${dbId}" value="${escapeHtmlAttr(keteranganVal)}" placeholder="-"
+                        oninput="this.closest('tr').dataset.keterangan = this.value"
+                        title="${escapeHtmlAttr(keteranganVal)}"
+                        class="w-full px-1.5 text-left font-medium text-slate-800 bg-white border border-slate-200 rounded h-5 text-[9px] focus:outline-none focus:border-blue-500">
                 </td>
             `;
             tbody.appendChild(tr);
@@ -775,7 +938,8 @@
             const dbId = tr.dataset.dbId;
             const tglFormatted = formatTanggalIndo(tr.dataset.tanggal);
             const nopol = tr.dataset.nopol?.trim() || '-';
-            const kapasitasUnit = tr.dataset.kapasitas?.trim() || tr.dataset.unitKet?.trim() || '';
+            const ritLabel = formatRitLabel(parseInt(tr.dataset.ritKe || '0'), parseInt(tr.dataset.totalRitHariIni || '1'));
+            const kapasitasUnit = tr.dataset.kapasitas?.trim() || tr.dataset.unitKet?.trim() || ritLabel;
             const unitLine = kapasitasUnit ? `${nopol}  ( ${kapasUnit} )` : nopol;
 
             const recordPengiriman = cariDiDataPengiriman(tr, dbId, nopol, tr.dataset.tanggal);
@@ -792,10 +956,14 @@
                     ? tr.dataset.jumlahMasuk
                     : (tr.dataset.jumlah_masuk !== undefined && tr.dataset.jumlah_masuk !== ''
                         ? tr.dataset.jumlah_masuk
-                        : (recordPengiriman?.jumlah_masuk ?? recordPengiriman?.qty ?? recordPengiriman?.jumlahMasuk ?? ''));
+                        : (tr.dataset.qty !== undefined && tr.dataset.qty !== ''
+                            ? tr.dataset.qty
+                            : (recordPengiriman?.jumlah_masuk ?? recordPengiriman?.qty ?? recordPengiriman?.jumlahMasuk ?? '')));
             const jumlah = formatJumlahMasuk(rawJumlahMasuk);
 
+            const inputKet = document.getElementById(`km-keterangan-${dbId}`)?.value?.trim();
             const catatan =
+                inputKet ||
                 tr.dataset.keterangan?.trim() ||
                 tr.dataset.catatan?.trim() ||
                 tr.dataset.lokasi?.trim() ||
@@ -1043,9 +1211,10 @@
 
         tfoot.innerHTML = `
             <tr>
-                <td colspan="8" class="px-1.5 py-1 text-right uppercase tracking-wider">TOTAL KM PERJALANAN:</td>
+                <td colspan="9" class="px-1.5 py-1 text-right uppercase tracking-wider">TOTAL KM PERJALANAN:</td>
                 <td class="px-1.5 py-1 border-r border-slate-300 text-right font-mono tabular-nums font-bold text-red-600 bg-red-100/70 text-[10px]">${formatKmTanpaKoma(sumTotal)} km</td>
-                <td class="px-1.5 py-1 text-right font-mono tabular-nums font-bold text-blue-900 bg-blue-100/70 text-[10px]">${formatKmPerLiter(sumKml)}</td>
+                <td class="px-1.5 py-1 border-r border-slate-300 text-right font-mono tabular-nums font-bold text-blue-900 bg-blue-100/70 text-[10px]">${formatKmPerLiter(sumKml)}</td>
+                <td class="px-1.5 py-1 bg-slate-100"></td>
             </tr>
         `;
     }
@@ -1075,6 +1244,7 @@
             const kmPengisian = parseKmNumber(document.getElementById(`km-pengisian-${rawId}`)?.value);
             const kmBongkar = parseKmNumber(document.getElementById(`km-bongkar-${rawId}`)?.value);
             const kmAkhir = parseKmNumber(document.getElementById(`km-akhir-${rawId}`)?.value);
+            const keterangan = (document.getElementById(`km-keterangan-${rawId}`)?.value || '').trim();
 
             const totalPerjalanan = (kmAwal !== 0 && kmAkhir !== 0) ? (kmAkhir - kmAwal) : 0;
 
@@ -1089,6 +1259,7 @@
                 km_bongkar: kmBongkar,
                 km_akhir: kmAkhir,
                 total_perjalanan: totalPerjalanan,
+                keterangan: keterangan,
                 updated_at: new Date().toISOString()
             };
 
@@ -1137,7 +1308,8 @@
             cells.forEach((cell) => {
                 const input = cell.querySelector("input");
                 if (input) {
-                    rowData.push(input.value || input.placeholder || "0");
+                    const fallbackVal = input.type === "text" ? "" : (input.placeholder || "0");
+                    rowData.push(input.value || fallbackVal);
                 } else {
                     rowData.push(cell.innerText.replace("Rp ", "").trim());
                 }
