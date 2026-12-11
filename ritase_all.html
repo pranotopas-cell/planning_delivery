@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="page-title">LAPORAN RITASE UNIT - PT. INDO DHARMA ENERGI</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        html, body {
+            overflow-x: hidden !important;
+            max-width: 100vw;
+        }
+
+        @media print {
+            @page {
+                size: landscape;
+                margin: 5mm;
+            }
+            html, body {
+                background-color: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                font-size: 8pt !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                overflow: visible !important;
+            }
+            #floating-action-menu, .no-print {
+                display: none !important;
+            }
+            #print-area {
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            table {
+                width: 100% !important;
+                table-layout: fixed !important;
+                border-collapse: collapse !important;
+            }
+            th, td {
+                padding: 2px 3px !important;
+                font-size: 7pt !important;
+                border: 1px solid #cbd5e1 !important;
+                line-height: 1.15 !important;
+            }
+            select {
+                border: none !important;
+                background: transparent !important;
+                padding: 0 !important;
+                appearance: none !important;
+                -webkit-appearance: none !important;
+                font-size: 7.5pt !important;
+            }
+            #rincian-bawah-section {
+                page-break-inside: avoid !important;
+                margin-top: 8px !important;
+            }
+            #ttd-section {
+                page-break-inside: avoid !important;
+                margin-top: 12px !important;
+            }
+        }
+
+        .custom-table {
+            table-layout: fixed;
+            width: 100%;
+        }
+        .custom-table th, .custom-table td {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 p-2 pb-20 text-slate-900" id="main-body">
+
+    <div class="w-full mx-auto bg-white p-3 rounded-lg shadow-sm border border-slate-200 overflow-hidden" id="print-area">
+        <!-- HEADER LAPORAN -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-2.5 border-b border-slate-200 pb-2 gap-2">
+            <div>
+                <h1 class="text-sm font-extrabold text-slate-900 tracking-wide uppercase">
+                    LAPORAN RITASE UNIT
+                </h1>
+                <p id="header-company-name" class="text-xs font-bold text-blue-900 uppercase tracking-wider">
+                    PT. INDO DHARMA ENERGI
+                </p>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                    <label for="filter-bulan" class="text-[10px] font-bold text-slate-700 uppercase">PERIODE:</label>
+                    <select id="filter-bulan" onchange="fetchDeliveryData()"
+                        class="w-36 px-1.5 py-0.5 font-bold border border-slate-300 rounded bg-slate-50 text-[10px] text-slate-900 focus:outline-none focus:border-blue-500 uppercase cursor-pointer">
+                    </select>
+                    <span class="text-[10px] text-slate-500" id="periode-text"></span>
+                </div>
+            </div>
+
+            <!-- KONTROL PILIH PT, FILTER NOPOL & TANGGAL CETAK -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <div class="flex items-center gap-1 bg-slate-100 border border-slate-300 px-2 py-1 rounded text-[10px] no-print">
+                    <label for="select-perusahaan" class="font-bold text-slate-700 uppercase">PERUSAHAAN:</label>
+                    <select id="select-perusahaan" onchange="handlePerusahaanChange()"
+                        class="w-48 px-1 py-0.5 font-bold border border-slate-300 rounded bg-white text-[10px] focus:outline-none focus:border-blue-500 uppercase text-blue-900 cursor-pointer">
+                        <option value="IDE">PT. INDO DHARMA ENERGI</option>
+                        <option value="IKE">PT. INVESTAMA KALIMANTAN ENERGI</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-1 bg-slate-100 border border-slate-300 px-2 py-1 rounded text-[10px] no-print">
+                    <label for="input-tgl-cetak" class="font-bold text-slate-700 uppercase">TGL CETAK:</label>
+                    <input type="date" id="input-tgl-cetak" onchange="updateTanggalCetak()"
+                        class="px-1 py-0.5 font-bold border border-slate-300 rounded bg-white text-[10px] text-slate-900 focus:outline-none focus:border-blue-500 cursor-pointer">
+                </div>
+
+                <div class="flex items-center gap-1 bg-slate-100 border border-slate-300 px-2 py-1 rounded text-[10px]">
+                    <label for="ritase-select-nopol" class="font-bold text-slate-700 uppercase">PILIH UNIT / NOPOL:</label>
+                    <select id="ritase-select-nopol" onchange="renderTabelRitaseUnit()"
+                        class="w-36 px-1 py-0.5 font-bold border border-slate-300 rounded bg-white text-[10px] focus:outline-none focus:border-blue-500 uppercase text-blue-900 cursor-pointer">
+                        <option value="ALL">-- SEMUA NOPOL --</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABEL RITASE MOBIL -->
+        <div class="w-full overflow-x-auto rounded border border-slate-200">
+            <table class="w-full text-[8px] text-left custom-table" id="tabel-ritase">
+                <thead class="bg-slate-900 text-white uppercase tracking-wider text-[7.5px]">
+                    <tr>
+                        <th class="p-0.5 text-center w-[5%]">TANGGAL</th>
+                        <th class="p-0.5 w-[18%]">SHIP TO</th>
+                        <th class="p-0.5 w-[14%]">DESTINATION</th>
+                        <th class="p-0.5 text-center w-[5%]">QUANTITY</th>
+                        <th class="p-0.5 w-[8%]">DRIVER</th>
+                        <th class="p-0.5 w-[8%]">HELPER</th>
+                        <th class="p-0.5 text-center w-[5%]">PER TANKI</th>
+                        <th class="p-0.5 text-center w-[5%]">PER LITER</th>
+                        <th class="p-0.5 text-right w-[6%]">PREMI DRIVER</th>
+                        <th class="p-0.5 text-right w-[6%]">PREMI HELPER</th>
+                        <th class="p-0.5 text-right w-[6%]">UANG MAKAN DRIVER</th>
+                        <th class="p-0.5 text-right w-[6%]">UANG MAKAN HELPER</th>
+                        <th class="p-0.5 text-center w-[5%]">MINYAK (LITER)</th>
+                        <th class="p-0.5 text-right w-[6%]">JUMLAH (RP)</th>
+                        <th class="p-0.5 text-right font-bold w-[7.5%]">LABA BERSIH</th>
+                    </tr>
+                </thead>
+                <tbody id="ritase-unit-body" class="divide-y divide-slate-200 bg-white font-medium text-[8px]">
+                    <tr>
+                        <td colspan="15" class="text-center py-3 text-slate-500 italic animate-pulse">
+                            Memuat data ritase dari Supabase...
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot id="ritase-unit-foot" class="bg-slate-100 font-bold border-t-2 border-slate-400 text-slate-900 text-[8px]">
+                </tfoot>
+            </table>
+        </div>
+
+        <!-- RINCIAN PENGISIAN HARIAN & PENDAPATAN / BIAYA DI BAWAH TABEL -->
+        <div id="rincian-bawah-section" class="mt-3 grid grid-cols-1 md:grid-cols-12 gap-4 text-[10px] text-slate-900 px-1">
+            <!-- Blok Kiri: TOTAL PENGISIAN HARIAN, TOTAL PENGISIAN LUAR & JUMLAH -->
+            <div class="md:col-span-5 space-y-2.5">
+                <div>
+                    <div class="font-bold uppercase tracking-wide text-slate-800 mb-1">
+                        TOTAL PENGISIAN HARIAN : <span id="rincian-nopol-label" class="text-blue-900">(SEMUA NOPOL)</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 font-mono font-semibold text-[10px] border-t border-slate-200 pt-1">
+                        <div class="flex items-center justify-between pr-2 border-r border-slate-200">
+                            <span id="rincian-pengisian-liter">0</span>
+                            <span class="text-slate-600 ml-1">liter</span>
+                        </div>
+                        <div class="flex items-center justify-between pl-1">
+                            <span class="text-slate-600 mr-1">Rp.</span>
+                            <span id="rincian-pengisian-rp">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="font-bold uppercase tracking-wide text-slate-800 mb-1">
+                        TOTAL PENGISIAN LUAR : <span id="rincian-luar-nopol-label" class="text-blue-900">(SEMUA NOPOL)</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 font-mono font-semibold text-[10px] border-t border-slate-200 pt-1">
+                        <div class="flex items-center justify-between pr-2 border-r border-slate-200">
+                            <span id="rincian-luar-liter">0</span>
+                            <span class="text-slate-600 ml-1">liter</span>
+                        </div>
+                        <div class="flex items-center justify-between pl-1">
+                            <span class="text-slate-600 mr-1">Rp.</span>
+                            <span id="rincian-luar-rp">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-0.5">
+                    <div class="font-extrabold uppercase tracking-wide text-slate-900 mb-1">
+                        JUMLAH : <span id="rincian-total-pengisian-nopol-label" class="text-blue-900">(SEMUA NOPOL)</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 font-mono font-extrabold text-[10px] border-t border-slate-400 pt-1 text-slate-900">
+                        <div class="flex items-center justify-between pr-2 border-r border-slate-300">
+                            <span id="rincian-total-pengisian-liter">0</span>
+                            <span class="text-slate-700 font-semibold ml-1">liter</span>
+                        </div>
+                        <div class="flex items-center justify-between pl-1">
+                            <span class="text-slate-700 font-semibold mr-1">Rp.</span>
+                            <span id="rincian-total-pengisian-rp">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Blok Kanan: PENDAPATAN (OAT, BBM, OPERASIONAL, BIAYA - BIAYA LAIN, JUMLAH) -->
+            <div class="md:col-span-7 md:pl-6">
+                <div class="font-bold uppercase tracking-wide text-slate-800 mb-1">
+                    PENDAPATAN :
+                </div>
+                <div class="space-y-1 font-mono text-[10px]">
+                    <div class="grid grid-cols-12 items-center">
+                        <span class="col-span-4 font-semibold uppercase text-slate-700">OAT</span>
+                        <span class="col-span-1 text-center font-bold">:</span>
+                        <span class="col-span-2 text-slate-600">Rp.</span>
+                        <span class="col-span-5 text-right font-bold text-slate-900" id="rincian-oat">0</span>
+                    </div>
+                    <div class="grid grid-cols-12 items-center">
+                        <span class="col-span-4 font-semibold uppercase text-slate-700">BBM</span>
+                        <span class="col-span-1 text-center font-bold">:</span>
+                        <span class="col-span-2 text-slate-600">Rp.</span>
+                        <span class="col-span-5 text-right font-semibold text-amber-800" id="rincian-bbm">0</span>
+                    </div>
+                    <div class="grid grid-cols-12 items-center">
+                        <span class="col-span-4 font-semibold uppercase text-slate-700">OPERASIONAL</span>
+                        <span class="col-span-1 text-center font-bold">:</span>
+                        <span class="col-span-2 text-slate-600">Rp.</span>
+                        <span class="col-span-5 text-right font-semibold text-indigo-800" id="rincian-operasional">0</span>
+                    </div>
+                    <div class="grid grid-cols-12 items-center">
+                        <span class="col-span-4 font-semibold uppercase text-slate-700">BIAYA - BIAYA LAIN</span>
+                        <span class="col-span-1 text-center font-bold">:</span>
+                        <span class="col-span-2 text-slate-600">Rp.</span>
+                        <span class="col-span-5 text-right font-semibold text-rose-800" id="rincian-biaya-lain">0</span>
+                    </div>
+                    <div class="grid grid-cols-12 items-center border-t border-slate-400 pt-1 mt-1">
+                        <span class="col-span-4 font-extrabold uppercase text-slate-900">JUMLAH</span>
+                        <span class="col-span-1 text-center font-bold">:</span>
+                        <span class="col-span-2 font-bold text-emerald-900">Rp.</span>
+                        <span class="col-span-5 text-right font-extrabold text-emerald-800" id="rincian-jumlah">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- KOLOM TANDA TANGAN -->
+        <div id="ttd-section" class="mt-6 flex justify-end px-4">
+            <div class="w-64 text-center text-[10px] text-slate-800">
+                <p class="font-medium text-slate-700" id="ttd-tanggal-teks">Pangkalan Bun, 01 Desember 2026</p>
+                <p id="ttd-company-name" class="font-bold uppercase text-slate-900 mt-0.5">PT. INDO DHARMA ENERGI</p>
+                <div class="h-20 flex items-center justify-center my-0.5">
+                    <img id="ttd-signature-img" src="ide2.png" alt="Tanda Tangan Direktur" class="max-h-20 max-w-[180px] object-contain mx-auto">
+                </div>
+                <p id="ttd-director-name" class="font-bold underline uppercase text-slate-950">NURHAMIDA</p>
+                <p class="text-[9.5px] font-medium text-slate-600">Direktur</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- FLOATING ACTION MENU -->
+    <div id="floating-action-menu" class="fixed bottom-3 right-3 z-50 bg-slate-900/90 backdrop-blur p-1.5 rounded-xl border border-slate-600 shadow-xl flex items-center gap-2">
+        <button type="button" onclick="window.location.href='oat_jo.html'"
+            class="bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs py-1.5 px-3 rounded-lg shadow transition cursor-pointer">
+            HOME
+        </button>
+        <button type="button" onclick="window.print()"
+            class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs py-1.5 px-3 rounded-lg shadow transition cursor-pointer">
+            PRINT
+        </button>
+    </div>
+
+    <script>
+    const SUPABASE_URL = 'https://ntaectphgoelmhzrkatp.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im50YWVjdHBoZ29lbG1oenJrYXRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI1NzExNDYsImV4cCI6MjA4ODE0NzE0Nn0.-8E98wpkzHBARRhW6PKhBtf2XKhWFjq7idAzw9jlcKg';
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const SB_URL = "https://qnamtickoteyvydayyor.supabase.co";
+    const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFuYW10aWNrb3RleXZ5ZGF5eW9yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4OTU2MzksImV4cCI6MjA5MzQ3MTYzOX0.VAeN0JVnz4WNPzY5NTGmtGeHD-Da_qkCvy84ZDYZNHo";
+    const supabaseBaru = supabase.createClient(SB_URL, SB_KEY);
+
+    const PERUSAHAAN_CONFIG = {
+        IDE: {
+            nama: 'PT. INDO DHARMA ENERGI',
+            direktur: 'NURHAMIDA',
+            ttdImg: 'ide2.png',
+            units: ["KH 8734 GH", "KH 8068 GR", "L 9761 UJ"]
+        },
+        IKE: {
+            nama: 'PT. INVESTAMA KALIMANTAN ENERGI',
+            direktur: 'YAYUK WIJAYANTI',
+            ttdImg: '',
+            units: ["KH 8942 GN", "KH 8943 GN", "KH 8141 GM"]
+        }
+    };
+
+    let selectedPerusahaanKey = 'IDE';
+    let masterDataList = [];
+    let ritaseRowsData = [];
+    let resumePemakaianPerUnitBulanan = {};
+    let pengisianLuarList = [];
+    let serviceLogsList = [];
+    let currentPeriodeKey = '';
+    let currentTotalsSnapshot = { totPerTanki: 0, totPremS: 0, totPremH: 0, totUmS: 0, totUmH: 0, totMinyakLtr: 0 };
+
+    function getActivePerusahaanConfig() {
+        return PERUSAHAAN_CONFIG[selectedPerusahaanKey] || PERUSAHAAN_CONFIG.IDE;
+    }
+
+    function getAllowedNopolList() {
+        return getActivePerusahaanConfig().units;
+    }
+
+    function handlePerusahaanChange() {
+        const selectPt = document.getElementById('select-perusahaan');
+        selectedPerusahaanKey = (selectPt && PERUSAHAHAAN_CHECK(selectPt.value)) ? selectPt.value : 'IDE';
+
+        const cfg = getActivePerusahaanConfig();
+        const headerCompanyEl = document.getElementById('header-company-name');
+        const ttdCompanyEl = document.getElementById('ttd-company-name');
+        const ttdDirectorEl = document.getElementById('ttd-director-name');
+        const ttdImgEl = document.getElementById('ttd-signature-img');
+        const titleEl = document.getElementById('page-title');
+
+        if (headerCompanyEl) headerCompanyEl.innerText = cfg.nama;
+        if (ttdCompanyEl) ttdCompanyEl.innerText = cfg.nama;
+        if (ttdDirectorEl) ttdDirectorEl.innerText = cfg.direktur;
+        if (ttdImgEl) {
+            if (cfg.ttdImg) {
+                ttdImgEl.src = cfg.ttdImg;
+                ttdImgEl.classList.remove('hidden');
+            } else {
+                ttdImgEl.removeAttribute('src');
+                ttdImgEl.classList.add('hidden');
+            }
+        }
+        if (titleEl) titleEl.innerText = `LAPORAN RITASE UNIT - ${cfg.nama}`;
+
+        const selectNopol = document.getElementById('ritase-select-nopol');
+        if (selectNopol) selectNopol.value = 'ALL';
+
+        fetchDeliveryData();
+    }
+
+    function PERUSAHAHAAN_CHECK(val) {
+        return Object.prototype.hasOwnProperty.call(PERUSAHAAN_CONFIG, val);
+    }
+
+    function formatNumber(num) {
+        return new Intl.NumberFormat('id-ID').format(Math.round(num || 0));
+    }
+
+    function formatDecimal(num, fractionDigits = 1) {
+        return new Intl.NumberFormat('id-ID', {
+            minimumFractionDigits: fractionDigits,
+            maximumFractionDigits: fractionDigits
+        }).format(Number(num) || 0);
+    }
+
+    function formatDate(dateStr) {
+        if (!dateStr) return '-';
+        try {
+            const d = new Date(dateStr);
+            if (Number.isNaN(d.getTime())) return String(dateStr);
+            return d.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit' });
+        } catch {
+            return String(dateStr);
+        }
+    }
+
+    function cleanNopol(str) {
+        const cleaned = (str || '').replace(/\s+/g, '').toUpperCase();
+        if (cleaned === "KH8743GH") return "KH8734GH";
+        return cleaned;
+    }
+
+    function isNopolAllowedForActivePt(nopolStr) {
+        const npClean = cleanNopol(nopolStr);
+        if (!npClean) return false;
+        return getAllowedNopolList().some(target => cleanNopol(target) === npClean);
+    }
+
+    function parseAngkaFleksibel(val) {
+        if (val === undefined || val === null || val === '') return NaN;
+        if (typeof val === 'number') return val;
+        let str = String(val)
+            .trim()
+            .replace(/^rp\.?\s*/i, '')
+            .replace(/\s*l(iter)?$/i, '')
+            .replace(/[^\d,.-]/g, '');
+        if (!str) return NaN;
+
+        if (str.includes('.') && str.includes(',')) {
+            str = str.replace(/\./g, '').replace(',', '.');
+        } else if (str.includes(',')) {
+            const parts = str.split(',');
+            if (parts[1] && parts[1].length <= 2) {
+                str = str.replace(',', '.');
+            } else {
+                str = str.replace(/,/g, '');
+            }
+        } else if (str.includes('.')) {
+            const parts = str.split('.');
+            if (parts.length > 2 || (parts[1] && parts[1].length === 3)) {
+                str = str.replace(/\./g, '');
+            }
+        }
+        return parseFloat(str);
+    }
+
+    function extractBiayaServiceLog(item) {
+        const raw = item.biaya ?? 0;
+        const parsed = parseAngkaFleksibel(raw);
+        return Number.isNaN(parsed) ? 0 : parsed;
+    }
+
+    async function fetchServiceLogsBulanan(tahun, bulanDipilih, periodeStr, tglAwal, tglAkhir) {
+        const clients = [supabaseBaru, _supabase];
+        for (const client of clients) {
+            try {
+                const { data, error } = await client
+                    .from('service_logs')
+                    .select('*');
+
+                if (!error && Array.isArray(data) && data.length > 0) {
+                    const filteredByDate = data.filter(item => {
+                        const rawTgl = item.tanggal || item.tgl || item.tanggal_service || item.tgl_service || item.service_date || item.created_at;
+                        if (!rawTgl) return matchesPeriodeGeneric(item, tahun, bulanDipilih, periodeStr);
+                        const strTgl = String(rawTgl).trim();
+                        if (/^\d{4}-\d{2}-\d{2}/.test(strTgl)) {
+                            const ymd = strTgl.slice(0, 10);
+                            return ymd >= tglAwal && ymd <= tglAkhir;
+                        }
+                        return matchesPeriodeGeneric(item, tahun, bulanDipilih, periodeStr);
+                    });
+
+                    return filteredByDate.filter(item => isNopolAllowedForActivePt(extractNopolItem(item)));
+                }
+            } catch (e) {
+                console.warn("Gagal membaca tabel service_logs:", e);
+            }
+        }
+        return [];
+    }
+
+    function matchesPeriodeGeneric(item, tahun, bulanIdx, periodeStr) {
+        const rawVal = item.tanggal || item.tgl || item.tanggal_pengisian || item.tgl_pengisian || item.tanggal_service || item.tgl_service || item.service_date || item.periode || item.bulan || item.created_at;
+        if (!rawVal) return true;
+
+        const strVal = String(rawVal).trim();
+        if (strVal.includes(periodeStr)) return true;
+
+        const bulanAngka = String(bulanIdx + 1);
+        const bulan2Digit = bulanAngka.padStart(2, '0');
+        const namaBulan = [
+            "januari", "februari", "maret", "april", "mei", "juni",
+            "juli", "agustus", "september", "oktober", "november", "desember"
+        ][bulanIdx];
+
+        const lowerVal = strVal.toLowerCase();
+        if (lowerVal.includes(namaBulan) && lowerVal.includes(String(tahun))) return true;
+
+        const ddmmyyyy = strVal.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+        if (ddmmyyyy) {
+            const mm = ddmmyyyy[2].padStart(2, '0');
+            const yyyy = ddmmyyyy[3];
+            if (`${yyyy}-${mm}` === periodeStr) return true;
+        }
+
+        const parsedDate = new Date(strVal);
+        if (!Number.isNaN(parsedDate.getTime())) {
+            const y = parsedDate.getFullYear();
+            const mNum = String(parsedDate.getMonth() + 1).padStart(2, '0');
+            if (`${y}-${mNum}` === periodeStr) return true;
+        }
+
+        const slashMatch = strVal.match(/^(\d{1,2})[\/\-](\d{4})$/);
+        if (slashMatch) {
+            const mm = slashMatch[1].padStart(2, '0');
+            const yyyy = slashMatch[2];
+            if (`${yyyy}-${mm}` === periodeStr) return true;
+        }
+
+        return strVal.includes(`${tahun}-${bulanAngka}`) || strVal.includes(`${bulan2Digit}/${tahun}`);
+    }
+
+    function extractNopolItem(item) {
+        const raw = item.nopol ?? item.no_polisi ?? item['no polisi'] ?? item.plat ?? item.unit ?? '';
+        return cleanNopol(raw);
+    }
+
+    function extractJumlahLiterLuar(item) {
+        const raw = item.jumlah_liter ?? item['jumlah liter'] ?? item.volume_liter ?? item.liter ?? item.vol ?? 0;
+        const parsed = parseAngkaFleksibel(raw);
+        return Number.isNaN(parsed) ? 0 : parsed;
+    }
+
+    function extractHargaLuar(item) {
+        const raw = item.harga ?? item.harga_satuan ?? item.harga_bbm ?? item.harga_per_liter ?? item.hrg_bbm ?? item.hrg ?? 0;
+        const parsed = parseAngkaFleksibel(raw);
+        return Number.isNaN(parsed) ? 0 : parsed;
+    }
+
+    async function fetchPengisianLuar(tahun, bulanDipilih, periodeStr, tglAwal, tglAkhir) {
+        const clients = [_supabase, supabaseBaru];
+        for (const client of clients) {
+            try {
+                const { data, error } = await client
+                    .from('pengisian_luar')
+                    .select('*');
+
+                if (!error && Array.isArray(data) && data.length > 0) {
+                    const filteredByDate = data.filter(item => {
+                        const rawTgl = item.tanggal || item.tgl || item.tanggal_pengisian || item.tgl_pengisian || item.created_at;
+                        if (!rawTgl) return matchesPeriodeGeneric(item, tahun, bulanDipilih, periodeStr);
+                        const strTgl = String(rawTgl).trim();
+                        if (/^\d{4}-\d{2}-\d{2}/.test(strTgl)) {
+                            const ymd = strTgl.slice(0, 10);
+                            return ymd >= tglAwal && ymd <= tglAkhir;
+                        }
+                        return matchesPeriodeGeneric(item, tahun, bulanDipilih, periodeStr);
+                    });
+                    const baseList = filteredByDate.length > 0
+                        ? filteredByDate
+                        : data.filter(item => !item.tanggal && !item.tgl && !item.tanggal_pengisian && !item.tgl_pengisian);
+                    return baseList.filter(item => isNopolAllowedForActivePt(extractNopolItem(item)));
+                }
+            } catch (e) {
+                console.warn("Gagal membaca tabel pengisian_luar:", e);
+            }
+        }
+        return [];
+    }
+
+    // Logika Resume Pemakaian BBM Per Unit (FIFO per nopol dalam satu bulan) dari bbm.html
+    function hitungResumePemakaianBbmPerUnit(rowsAktivitas, rowsStok) {
+        let batchedStok = [];
+        let fifoResumeUnit = {};
+
+        if (Array.isArray(rowsStok)) {
+            for (let i = 0; i < rowsStok.length; i++) {
+                let bbmMasuk = parseFloat(rowsStok[i].bbm_masuk) || 0;
+                let hargaBbm = parseFloat(rowsStok[i].harga_per_liter) || 0;
+                let stokAwal = parseFloat(rowsStok[i].stok_awal) || 0;
+                batchedStok.push({
+                    index: i,
+                    stokAwal: stokAwal,
+                    bbmMasuk: bbmMasuk,
+                    harga: hargaBbm,
+                    sisa: stokAwal + bbmMasuk
+                });
+            }
+        }
+
+        if (Array.isArray(rowsAktivitas)) {
+            for (let i = 0; i < rowsAktivitas.length; i++) {
+                let row = rowsAktivitas[i];
+                let nopolRaw = (row.no_polisi || '').trim().toUpperCase() || "TANPA NOPOL";
+                let nopolKey = cleanNopol(nopolRaw);
+                let jmlIsi = parseFloat(row.volume_liter) || 0;
+
+                if (!fifoResumeUnit[nopolKey]) {
+                    fifoResumeUnit[nopolKey] = {
+                        nopolLabel: nopolRaw,
+                        totalVol: 0,
+                        totalRupiah: 0,
+                        rincianHarga: {}
+                    };
+                }
+
+                fifoResumeUnit[nopolKey].totalVol += jmlIsi;
+
+                let sisaIsiKendaraan = jmlIsi;
+                for (let b = 0; b < batchedStok.length; b++) {
+                    if (sisaIsiKendaraan <= 0) break;
+                    if (batchedStok[b].sisa > 0) {
+                        let yangDiambil = Math.min(batchedStok[b].sisa, sisaIsiKendaraan);
+                        let hargaBatch = batchedStok[b].harga;
+                        batchedStok[b].sisa -= yangDiambil;
+                        sisaIsiKendaraan -= yangDiambil;
+
+                        if (!fifoResumeUnit[nopolKey].rincianHarga[hargaBatch]) {
+                            fifoResumeUnit[nopolKey].rincianHarga[hargaBatch] = 0;
+                        }
+                        fifoResumeUnit[nopolKey].rincianHarga[hargaBatch] += yangDiambil;
+                        fifoResumeUnit[nopolKey].totalRupiah += yangDiambil * hargaBatch;
+                    }
+                }
+
+                if (sisaIsiKendaraan > 0) {
+                    let hargaFallback = batchedStok.length > 0
+                        ? (batchedStok[batchedStok.length - 1].harga || 0)
+                        : (parseFloat(localStorage.getItem('master_harga_bbm')) || 0);
+                    if (!fifoResumeUnit[nopolKey].rincianHarga[hargaFallback]) {
+                        fifoResumeUnit[nopolKey].rincianHarga[hargaFallback] = 0;
+                    }
+                    fifoResumeUnit[nopolKey].rincianHarga[hargaFallback] += sisaIsiKendaraan;
+                    fifoResumeUnit[nopolKey].totalRupiah += sisaIsiKendaraan * hargaFallback;
+                }
+            }
+        }
+
+        const filteredResumeUnit = {};
+        Object.keys(fifoResumeUnit).forEach(npKey => {
+            if (isNopolAllowedForActivePt(npKey)) {
+                filteredResumeUnit[npKey] = fifoResumeUnit[npKey];
+            }
+        });
+
+        return filteredResumeUnit;
+    }
+
+    async function fetchResumePemakaianBulanan(tglAwal, tglAkhir) {
+        try {
+            const fetchAtas = supabaseBaru
+                .from('aktivitas_perjalanan')
+                .select('*')
+                .gte('tanggal', tglAwal)
+                .lte('tanggal', tglAkhir)
+                .order('tanggal', { ascending: true })
+                .order('id', { ascending: true });
+
+            const fetchBawah = supabaseBaru
+                .from('logistik_stok')
+                .select('*')
+                .gte('tanggal', tglAwal)
+                .lte('tanggal', tglAkhir)
+                .order('tanggal', { ascending: true })
+                .order('id', { ascending: true });
+
+            const [resAtas, resBawah] = await Promise.all([fetchAtas, fetchBawah]);
+            if (resAtas.error) throw resAtas.error;
+            if (resBawah.error) throw resBawah.error;
+
+            return hitungResumePemakaianBbmPerUnit(resAtas.data || [], resBawah.data || []);
+        } catch (err) {
+            console.warn("Gagal mengambil resume pemakaian BBM bulanan:", err);
+            return {};
+        }
+    }
+
+    function inisialisasiTanggalCetak() {
+        const inputTgl = document.getElementById('input-tgl-cetak');
+        if (!inputTgl) return;
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        inputTgl.value = `${yyyy}-${mm}-${dd}`;
+        updateTanggalCetak();
+    }
+
+    function updateTanggalCetak() {
+        const inputTgl = document.getElementById('input-tgl-cetak');
+        const ttdTglEl = document.getElementById('ttd-tanggal-teks');
+        if (!inputTgl || !ttdTglEl) return;
+
+        const namaBulan = [
+            "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+            "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+        ];
+
+        const val = inputTgl.value;
+        if (!val) {
+            ttdTglEl.innerText = "Pangkalan Bun, ..............................";
+            return;
+        }
+
+        const parts = val.split('-');
+        if (parts.length === 3) {
+            const tahun = parts[0];
+            const bulanIdx = parseInt(parts[1], 10) - 1;
+            const hari = parts[2];
+            const bulanNama = namaBulan[bulanIdx] || parts[1];
+            ttdTglEl.innerText = `Pangkalan Bun, ${hari} ${bulanNama} ${tahun}`;
+        }
+    }
+
+    function inisialisasiDropdownBulan() {
+        const dropdownBulan = document.getElementById('filter-bulan');
+        dropdownBulan.innerHTML = '';
+
+        const namaBulanIndo = [
+            "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI",
+            "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"
+        ];
+        const hariIni = new Date();
+        const bulanAktif = hariIni.getMonth();
+        const tahunSkarang = 2026;
+
+        for (let i = 0; i < 12; i++) {
+            const label = `${namaBulanIndo[i]} ${tahunSkarang}`;
+            const option = document.createElement('option');
+            option.value = i;
+            option.innerText = label;
+            if (i === bulanAktif) option.selected = true;
+            dropdownBulan.appendChild(option);
+        }
+    }
+
+    function populateDropdownNopol(dataPengiriman, resumeMap = {}, dataLuar = [], dataServiceLogs = []) {
+        const selectNopol = document.getElementById('ritase-select-nopol');
+        const prevVal = selectNopol.value || 'ALL';
+        selectNopol.innerHTML = '<option value="ALL">-- SEMUA NOPOL --</option>';
+
+        const activeUnits = getAllowedNopolList();
+        const setNopol = new Set(activeUnits);
+
+        (dataPengiriman || []).forEach(row => {
+            const npClean = cleanNopol(row.nopol);
+            const matched = activeUnits.find(t => cleanNopol(t) === npClean);
+            if (matched) setNopol.add(matched);
+        });
+
+        Object.keys(resumeMap || {}).forEach(npKey => {
+            const matched = activeUnits.find(t => cleanNopol(t) === npKey);
+            if (matched) setNopol.add(matched);
+        });
+
+        (dataLuar || []).forEach(row => {
+            const npClean = extractNopolItem(row);
+            const matched = activeUnits.find(t => cleanNopol(t) === npClean);
+            if (matched) setNopol.add(matched);
+        });
+
+        (dataServiceLogs || []).forEach(row => {
+            const npClean = extractNopolItem(row);
+            const matched = activeUnits.find(t => cleanNopol(t) === npClean);
+            if (matched) setNopol.add(matched);
+        });
+
+        Array.from(setNopol).forEach(nopol => {
+            const op = document.createElement('option');
+            op.value = nopol;
+            op.innerText = nopol;
+            selectNopol.appendChild(op);
+        });
+
+        if (Array.from(selectNopol.options).some(o => o.value === prevVal)) {
+            selectNopol.value = prevVal;
+        } else {
+            selectNopol.value = 'ALL';
+        }
+    }
+
+    function updateRincianBawah(selectedNopol, totals) {
+        currentTotalsSnapshot = { ...totals };
+
+        const labelNopolEl = document.getElementById('rincian-nopol-label');
+        const literEl = document.getElementById('rincian-pengisian-liter');
+        const rpEl = document.getElementById('rincian-pengisian-rp');
+        const luarLabelEl = document.getElementById('rincian-luar-nopol-label');
+        const luarLiterEl = document.getElementById('rincian-luar-liter');
+        const luarRpEl = document.getElementById('rincian-luar-rp');
+        const totalPengisianLabelEl = document.getElementById('rincian-total-pengisian-nopol-label');
+        const totalPengisianLiterEl = document.getElementById('rincian-total-pengisian-liter');
+        const totalPengisianRpEl = document.getElementById('rincian-total-pengisian-rp');
+        const oatEl = document.getElementById('rincian-oat');
+        const bbmEl = document.getElementById('rincian-bbm');
+        const opsEl = document.getElementById('rincian-operasional');
+        const biayaLainEl = document.getElementById('rincian-biaya-lain');
+        const jumlahEl = document.getElementById('rincian-jumlah');
+
+        const isAll = !selectedNopol || selectedNopol === 'ALL';
+        const targetClean = cleanNopol(selectedNopol);
+        const labelUnitText = isAll ? '(SEMUA NOPOL)' : `(${selectedNopol})`;
+
+        if (labelNopolEl) {
+            labelNopolEl.innerText = labelUnitText;
+        }
+        if (luarLabelEl) {
+            luarLabelEl.innerText = labelUnitText;
+        }
+        if (totalPengisianLabelEl) {
+            totalPengisianLabelEl.innerText = labelUnitText;
+        }
+
+        let totalPengisianLiter = 0;
+        let totalPemakaianBbmRp = 0;
+
+        if (isAll) {
+            Object.keys(resumePemakaianPerUnitBulanan).forEach(npKey => {
+                if (isNopolAllowedForActivePt(npKey)) {
+                    totalPengisianLiter += Number(resumePemakaianPerUnitBulanan[npKey]?.totalVol) || 0;
+                    totalPemakaianBbmRp += Number(resumePemakaianPerUnitBulanan[npKey]?.totalRupiah) || 0;
+                }
+            });
+        } else {
+            const unitSummary = resumePemakaianPerUnitBulanan[targetClean];
+            if (unitSummary) {
+                totalPengisianLiter = Number(unitSummary.totalVol) || 0;
+                totalPemakaianBbmRp = Number(unitSummary.totalRupiah) || 0;
+            }
+        }
+
+        // Hitung TOTAL PENGISIAN LUAR dari tabel pengisian_luar (jumlah_liter & harga * jumlah_liter tiap baris)
+        const filteredLuar = isAll
+            ? (pengisianLuarList || []).filter(item => isNopolAllowedForActivePt(extractNopolItem(item)))
+            : (pengisianLuarList || []).filter(item => extractNopolItem(item) === targetClean);
+
+        let totalLuarLiter = 0;
+        let totalLuarRp = 0;
+
+        filteredLuar.forEach(item => {
+            const jmlLiter = extractJumlahLiterLuar(item);
+            const hargaSatuan = extractHargaLuar(item);
+            totalLuarLiter += jmlLiter;
+            totalLuarRp += jmlLiter * hargaSatuan;
+        });
+
+        // Total gabungan pengisian harian + pengisian luar
+        const totalGabunganLiter = totalPengisianLiter + totalLuarLiter;
+        const totalGabunganRp = totalPemakaianBbmRp + totalLuarRp;
+
+        // Hitung BIAYA - BIAYA LAIN dari tabel service_logs (kolom biaya) per bulan & sesuai nopol
+        const filteredServiceLogs = isAll
+            ? (serviceLogsList || []).filter(item => isNopolAllowedForActivePt(extractNopolItem(item)))
+            : (serviceLogsList || []).filter(item => extractNopolItem(item) === targetClean);
+
+        let biayaLainVal = 0;
+        filteredServiceLogs.forEach(item => {
+            biayaLainVal += extractBiayaServiceLog(item);
+        });
+
+        // Pendapatan OAT dikurangi BBM (harian + luar), operasional (premi + uang makan), dan biaya - biaya lain
+        const pendapatanOat = totals.totPerTanki;
+        const biayaBbm = totalGabunganRp;
+        const biayaOperasional = totals.totPremS + totals.totPremH + totals.totUmS + totals.totUmH;
+        const jumlahAkhir = pendapatanOat - biayaBbm - biayaOperasional - biayaLainVal;
+
+        if (literEl) literEl.innerText = formatDecimal(totalPengisianLiter, 1);
+        if (rpEl) rpEl.innerText = formatNumber(totalPemakaianBbmRp);
+        if (luarLiterEl) luarLiterEl.innerText = formatDecimal(totalLuarLiter, 1);
+        if (luarRpEl) luarRpEl.innerText = formatNumber(totalLuarRp);
+        if (totalPengisianLiterEl) totalPengisianLiterEl.innerText = formatDecimal(totalGabunganLiter, 1);
+        if (totalPengisianRpEl) totalPengisianRpEl.innerText = formatNumber(totalGabunganRp);
+        if (oatEl) oatEl.innerText = formatNumber(pendapatanOat);
+        if (bbmEl) bbmEl.innerText = formatNumber(biayaBbm);
+        if (opsEl) opsEl.innerText = formatNumber(biayaOperasional);
+        if (biayaLainEl) biayaLainEl.innerText = formatNumber(biayaLainVal);
+        if (jumlahEl) jumlahEl.innerText = formatNumber(jumlahAkhir);
+    }
+
+    async function fetchDeliveryData() {
+        const tbody = document.getElementById('ritase-unit-body');
+        const tfoot = document.getElementById('ritase-unit-foot');
+        tbody.innerHTML = `<tr><td colspan="15" class="text-center py-3 text-slate-500 italic animate-pulse">Memuat data aktual dari Supabase...</td></tr>`;
+        tfoot.innerHTML = "";
+
+        masterDataList = [];
+        ritaseRowsData = [];
+        resumePemakaianPerUnitBulanan = {};
+        pengisianLuarList = [];
+        serviceLogsList = [];
+
+        const activeUnits = getAllowedNopolList();
+
+        try {
+            const tahun = 2026;
+            const bulanDipilih = parseInt(document.getElementById('filter-bulan').value, 10);
+            const stringBulan = String(bulanDipilih + 1).padStart(2, '0');
+            const periodeStr = `${tahun}-${stringBulan}`;
+            currentPeriodeKey = periodeStr;
+
+            const tanggalAwal = `${tahun}-${stringBulan}-01`;
+            const hariTerakhir = new Date(tahun, bulanDipilih + 1, 0).getDate();
+            const tanggalEnding = `${tahun}-${stringBulan}-${String(hariTerakhir).padStart(2, '0')}`;
+
+            document.getElementById('periode-text').innerText = `(${tanggalAwal} s/d ${tanggalEnding})`;
+
+            // 1. Ambil Master OAT
+            let allMasterOat = [];
+            try {
+                const { data: master_oat, error: errMaster } = await supabaseBaru
+                    .from('master_oat')
+                    .select('*')
+                    .order('id', { ascending: true });
+
+                if (!errMaster && master_oat) {
+                    allMasterOat = master_oat;
+                    masterDataList = master_oat.filter(m =>
+                        matchesPeriodeGeneric(m, tahun, bulanDipilih, periodeStr)
+                    );
+                    if (masterDataList.length === 0) masterDataList = master_oat;
+                }
+            } catch (e) {
+                console.error("Gagal memuat master_oat:", e);
+            }
+
+            // 2. Ambil Data Pengiriman
+            const { data: raw_pengiriman, error } = await _supabase
+                .from('data_pengiriman')
+                .select('id, tanggal, delivery_to, lokasi, no_sj, nopol, jumlah_masuk, sopir')
+                .gte('tanggal', tanggalAwal)
+                .lte('tanggal', tanggalEnding)
+                .order('tanggal', { ascending: true });
+
+            if (error) throw error;
+
+            const data_pengiriman = (raw_pengiriman || []).filter(item => {
+                const npClean = cleanNopol(item.nopol);
+                return activeUnits.some(target => cleanNopol(target) === npClean);
+            });
+
+            // 3. Ambil Resume Pemakaian BBM Per Unit (FIFO bulanan per nopol), Pengisian Luar & Service Logs
+            [resumePemakaianPerUnitBulanan, pengisianLuarList, serviceLogsList] = await Promise.all([
+                fetchResumePemakaianBulanan(tanggalAwal, tanggalEnding),
+                fetchPengisianLuar(tahun, bulanDipilih, periodeStr, tanggalAwal, tanggalEnding),
+                fetchServiceLogsBulanan(tahun, bulanDipilih, periodeStr, tanggalAwal, tanggalEnding)
+            ]);
+
+            populateDropdownNopol(data_pengiriman, resumePemakaianPerUnitBulanan, pengisianLuarList, serviceLogsList);
+
+            // 4. Ambil Data BBM & Losis tersimpan
+            let { data: bbmLosisSaved } = await _supabase.from('bbm_losis').select('*');
+            const mapBbmLosis = {};
+            if (bbmLosisSaved) {
+                bbmLosisSaved.forEach(item => { mapBbmLosis[item.id_pengiriman] = item; });
+            }
+
+            const localHargaBbm = parseFloat(localStorage.getItem('master_harga_bbm')) || 0;
+
+            const findMasterMatch = (sourceList, tujuanStr, lokasiStr, qty) => {
+                let found = sourceList.find(m => {
+                    if (!m.lokasi) return false;
+                    const mTujuan = (m.tujuan || '').toLowerCase().trim();
+                    const mLokasi = (m.lokasi || '').toLowerCase().trim();
+                    const matchTujuan = !mTujuan || tujuanStr.includes(mTujuan) || mTujuan.includes(tujuanStr);
+                    const matchQty = qty === (parseFloat(m.qty) || 0);
+                    const matchLokasi = lokasiStr.includes(mLokasi) || mLokasi.includes(lokasiStr);
+                    return matchTujuan && matchQty && matchLokasi;
+                });
+
+                if (!found) {
+                    found = sourceList.find(m => {
+                        const mTujuan = (m.tujuan || '').toLowerCase().trim();
+                        const matchTujuan = !mTujuan || tujuanStr.includes(mTujuan) || mTujuan.includes(tujuanStr);
+                        const matchQty = qty === (parseFloat(m.qty) || 0);
+                        return matchTujuan && matchQty && (!m.lokasi || m.lokasi === '');
+                    });
+                }
+
+                if (!found) {
+                    found = sourceList.find(m => {
+                        const mTujuan = (m.tujuan || '').toLowerCase().trim();
+                        const mLokasi = (m.lokasi || '').toLowerCase().trim();
+                        const matchTujuan = mTujuan && (tujuanStr.includes(mTujuan) || mTujuan.includes(tujuanStr));
+                        const matchLokasi = mLokasi && (lokasiStr.includes(mLokasi) || mLokasi.includes(lokasiStr));
+                        return matchTujuan || matchLokasi;
+                    });
+                }
+
+                return found;
+            };
+
+            ritaseRowsData = data_pengiriman.map(row => {
+                const dbId = row.id;
+                const qty = parseFloat(row.jumlah_masuk) || 0;
+                const npClean = cleanNopol(row.nopol);
+                const matchedNopol = activeUnits.find(target => cleanNopol(target) === npClean);
+                const textNopol = matchedNopol || (row.nopol || '').trim().toUpperCase();
+
+                const rawSopir = (row.sopir || '').trim();
+                const shipToText = (row.delivery_to || '').trim();
+                const destinationText = (row.lokasi || '').trim();
+                const tujuanStr = shipToText.toLowerCase();
+                const lokasiStr = destinationText.toLowerCase();
+                const isDuaOrang = /[\/,]|(&)|( dan )/i.test(rawSopir);
+                const saved = mapBbmLosis[dbId] || {};
+
+                let isHariMinggu = false;
+                if (row.tanggal) {
+                    const tglObj = new Date(row.tanggal);
+                    if (tglObj.getDay() === 0) isHariMinggu = true;
+                }
+
+                let match = findMasterMatch(masterDataList, tujuanStr, lokasiStr, qty);
+                if (!match && allMasterOat.length > 0) {
+                    match = findMasterMatch(allMasterOat, tujuanStr, lokasiStr, qty);
+                }
+
+                const perLiterVal = match ? (parseFloat(match.oat) || 0) : 0;
+                const totalOatVal = perLiterVal * qty * 1000;
+
+                let premS = 0, premH = 0, umS = 0, umH = 0, lembur = 0, portal = 0, bbmAuto = 0;
+                if (match) {
+                    const mPremS = parseFloat(match.premi_sopir) || 0;
+                    const mPremH = parseFloat(match.premi_helper) || 0;
+                    const mUmS = parseFloat(match.um_sopir) || 0;
+                    const mUmH = parseFloat(match.um_helper) || 0;
+                    const jarak = parseFloat(match.jarak) || 0;
+
+                    if (isDuaOrang) {
+                        premS = mPremS;
+                        premH = mPremH;
+                        umS = mUmS;
+                        umH = mUmH;
+                    } else {
+                        premS = mPremS + mPremH;
+                        premH = 0;
+                        umS = mUmS;
+                        umH = 0;
+                    }
+
+                    lembur = (saved.lembur !== undefined && saved.lembur !== null)
+                        ? (parseFloat(saved.lembur) || 0)
+                        : (isHariMinggu ? (parseFloat(match.lembur) || 0) : 0);
+
+                    portal = (saved.portal !== undefined && saved.portal !== null)
+                        ? (parseFloat(saved.portal) || 0)
+                        : (parseFloat(match.portal) || 0);
+
+                    if (qty === 5 || qty === 4 || qty === 8) {
+                        bbmAuto = jarak / 6;
+                    } else {
+                        bbmAuto = jarak / 4.5;
+                    }
+                } else {
+                    lembur = (saved.lembur !== undefined && saved.lembur !== null) ? (parseFloat(saved.lembur) || 0) : 0;
+                    portal = (saved.portal !== undefined && saved.portal !== null) ? (parseFloat(saved.portal) || 0) : 0;
+                }
+
+                const losisLtr = (saved.losis !== undefined && saved.losis !== null) ? (parseFloat(saved.losis) || 0) : 0;
+                const totalBiayaLosis = losisLtr * 22000;
+
+                const nilaiPph = shipToText.toLowerCase().includes('pan transport') ? totalOatVal * 0.02 : 0;
+
+                const hrgBbm = (saved.harga_bbm !== undefined && saved.harga_bbm !== null && parseFloat(saved.harga_bbm) > 0)
+                    ? parseFloat(saved.harga_bbm)
+                    : localHargaBbm;
+
+                const bbmLtr = (saved.bbm_ltr_manual !== undefined && saved.bbm_ltr_manual !== null && saved.bbm_ltr_manual !== '')
+                    ? (parseFloat(saved.bbm_ltr_manual) || 0)
+                    : bbmAuto;
+
+                const bbmRp = bbmLtr * hrgBbm;
+                const labaBersihVal = totalOatVal - bbmRp - premS - premH - umS - umH - lembur - portal - totalBiayaLosis - nilaiPph;
+
+                const pemisah = rawSopir.split(/[\/,]|(&)|( dan )/i);
+                const driverNama = pemisah[0] ? pemisah[0].trim().toUpperCase() : "-";
+                const helperNama = pemisah[1] ? pemisah[1].trim().toUpperCase() : "-";
+
+                return {
+                    tanggal: row.tanggal,
+                    nopol: textNopol,
+                    shipTo: shipToText || '-',
+                    destination: destinationText || '-',
+                    qty,
+                    driver: driverNama,
+                    helper: helperNama,
+                    perTanki: totalOatVal,
+                    perLiter: perLiterVal,
+                    premS,
+                    premH,
+                    umS,
+                    umH,
+                    bbmLtr,
+                    bbmRp,
+                    labaBersih: labaBersihVal
+                };
+            });
+
+            renderTabelRitaseUnit();
+
+        } catch (err) {
+            console.error(err);
+            populateDropdownNopol([], {}, [], []);
+            tbody.innerHTML = `<tr><td colspan="15" class="text-center py-3 text-red-500 font-semibold text-xs">Gagal memuat data: ${err.message}</td></tr>`;
+            updateRincianBawah(
+                document.getElementById('ritase-select-nopol')?.value || 'ALL',
+                { totPerTanki: 0, totPremS: 0, totPremH: 0, totUmS: 0, totUmH: 0, totMinyakLtr: 0 }
+            );
+        }
+    }
+
+    function renderTabelRitaseUnit() {
+        const selectNopolEl = document.getElementById('ritase-select-nopol');
+        const selectedNopol = selectNopolEl ? selectNopolEl.value : 'ALL';
+        const tbody = document.getElementById('ritase-unit-body');
+        const tfoot = document.getElementById('ritase-unit-foot');
+        tbody.innerHTML = "";
+        tfoot.innerHTML = "";
+
+        const filtered = (!selectedNopol || selectedNopol === 'ALL')
+            ? ritaseRowsData
+            : ritaseRowsData.filter(item => cleanNopol(item.nopol) === cleanNopol(selectedNopol));
+
+        let totQty = 0, totPerTanki = 0, totPerLiter = 0, totPremS = 0, totPremH = 0, totUmS = 0, totUmH = 0, totMinyakLtr = 0, totMinyakRp = 0, totLabaBersih = 0;
+
+        filtered.forEach(item => {
+            totQty += item.qty;
+            totPerTanki += item.perTanki;
+            totPerLiter += item.perLiter;
+            totPremS += item.premS;
+            totPremH += item.premH;
+            totUmS += item.umS;
+            totUmH += item.umH;
+            totMinyakLtr += item.bbmLtr;
+            totMinyakRp += item.bbmRp;
+            totLabaBersih += item.labaBersih;
+        });
+
+        updateRincianBawah(selectedNopol, {
+            totPerTanki,
+            totPremS,
+            totPremH,
+            totUmS,
+            totUmH,
+            totMinyakLtr
+        });
+
+        if (filtered.length === 0) {
+            const labelUnit = (!selectedNopol || selectedNopol === 'ALL')
+                ? `semua unit (${getActivePerusahaanConfig().nama})`
+                : `unit ${selectedNopol}`;
+            tbody.innerHTML = `<tr><td colspan="15" class="text-center py-3 text-slate-400 text-xs">Tidak ada data ritase untuk ${labelUnit} pada periode ini.</td></tr>`;
+            return;
+        }
+
+        filtered.forEach(item => {
+            const tr = document.createElement('tr');
+            tr.className = "hover:bg-slate-50 transition-colors text-[8px]";
+            tr.innerHTML = `
+                <td class="p-0.5 text-center whitespace-nowrap">${formatDate(item.tanggal)}</td>
+                <td class="p-0.5 truncate font-semibold text-slate-800" title="${item.shipTo}">${item.shipTo}</td>
+                <td class="p-0.5 truncate font-semibold text-slate-900" title="${item.destination}">${item.destination}</td>
+                <td class="p-0.5 text-center font-bold text-blue-900 bg-blue-50/30">${item.qty}</td>
+                <td class="p-0.5 truncate text-slate-800" title="${item.driver}">${item.driver}</td>
+                <td class="p-0.5 truncate text-slate-600" title="${item.helper}">${item.helper}</td>
+                <td class="p-0.5 text-center font-mono font-semibold">${formatNumber(item.perTanki)}</td>
+                <td class="p-0.5 text-center font-mono text-emerald-800">${formatNumber(item.perLiter)}</td>
+                <td class="p-0.5 text-right font-mono text-slate-800">${formatNumber(item.premS)}</td>
+                <td class="p-0.5 text-right font-mono text-slate-600">${formatNumber(item.premH)}</td>
+                <td class="p-0.5 text-right font-mono text-slate-800">${formatNumber(item.umS)}</td>
+                <td class="p-0.5 text-right font-mono text-slate-600">${formatNumber(item.umH)}</td>
+                <td class="p-0.5 text-center font-mono text-amber-800">${item.bbmLtr.toFixed(1)} L</td>
+                <td class="p-0.5 text-right font-mono text-amber-900">${formatNumber(item.bbmRp)}</td>
+                <td class="p-0.5 text-right font-bold font-mono text-emerald-800 bg-emerald-50/40">Rp ${formatNumber(item.labaBersih)}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        const labelTotal = (!selectedNopol || selectedNopol === 'ALL') ? 'TOTAL RITASE (SEMUA UNIT):' : `TOTAL RITASE (${selectedNopol}):`;
+        const trFoot = document.createElement('tr');
+        trFoot.className = "bg-slate-900 text-white font-bold text-[8px]";
+        trFoot.innerHTML = `
+            <td colspan="3" class="px-1 py-0.5 text-right uppercase tracking-wider">${labelTotal}</td>
+            <td class="p-0.5 text-center text-blue-300 font-mono">${totQty}</td>
+            <td colspan="2" class="p-0.5 bg-slate-900"></td>
+            <td class="p-0.5 text-center font-mono text-amber-300">${formatNumber(totPerTanki)}</td>
+            <td class="p-0.5 text-center font-mono text-emerald-300">${formatNumber(totPerLiter)}</td>
+            <td class="p-0.5 text-right font-mono text-indigo-300">${formatNumber(totPremS)}</td>
+            <td class="p-0.5 text-right font-mono text-indigo-300">${formatNumber(totPremH)}</td>
+            <td class="p-0.5 text-right font-mono text-sky-300">${formatNumber(totUmS)}</td>
+            <td class="p-0.5 text-right font-mono text-sky-300">${formatNumber(totUmH)}</td>
+            <td class="p-0.5 text-center font-mono text-amber-300">${totMinyakLtr.toFixed(1)} L</td>
+            <td class="p-0.5 text-right font-mono text-amber-300">${formatNumber(totMinyakRp)}</td>
+            <td class="p-0.5 text-right text-emerald-300 font-mono">Rp ${formatNumber(totLabaBersih)}</td>
+        `;
+        tfoot.appendChild(trFoot);
+    }
+
+    window.onload = function() {
+        inisialisasiTanggalCetak();
+        inisialisasiDropdownBulan();
+        fetchDeliveryData();
+    };
+    </script>
+</body>
+</html>
