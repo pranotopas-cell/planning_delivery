@@ -191,6 +191,16 @@
         tbody tr:hover {
             background-color: #f1f5f9;
         }
+        tfoot tr {
+            background-color: #f8fafc;
+            border-top: 2px solid #e2e8f0;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        tfoot td {
+            padding: 8px 6px;
+            font-size: 11.5px;
+        }
 
         /* Input ringkas khusus tabel legalitas */
         #tabelUnit input[type="text"], 
@@ -355,15 +365,23 @@
         <table id="tabelRiwayatPerbaikan">
             <thead>
                 <tr style="background-color: #f8fafc; color: #475569; border-bottom: 2px solid #e2e8f0;">
-                    <th style="width: 22%; padding: 8px 6px; font-weight: 700; background-color: #f8fafc; color: #475569;">TANGGAL / NOPOL</th>
-                    <th style="width: 20%; padding: 8px 6px; font-weight: 700; background-color: #f8fafc; color: #475569;">DRIVER</th>
-                    <th style="width: 15%; padding: 8px 6px; font-weight: 700; background-color: #f8fafc; color: #475569;">KM</th>
-                    <th style="width: 35%; padding: 8px 6px; font-weight: 700; background-color: #f8fafc; color: #475569;">PERAWATAN & NOTA</th>
+                    <th style="width: 19%; padding: 8px 6px; font-weight: 700; background-color: #f8fafc; color: #475569;">TANGGAL / NOPOL</th>
+                    <th style="width: 16%; padding: 8px 6px; font-weight: 700; background-color: #f8fafc; color: #475569;">DRIVER</th>
+                    <th style="width: 12%; padding: 8px 6px; font-weight: 700; background-color: #f8fafc; color: #475569;">KM</th>
+                    <th style="width: 31%; padding: 8px 6px; font-weight: 700; background-color: #f8fafc; color: #475569;">PERAWATAN & NOTA</th>
+                    <th style="width: 14%; padding: 8px 6px; font-weight: 700; background-color: #f8fafc; color: #475569; text-align: right;">NOMINAL</th>
                     <th style="width: 8%; padding: 8px 6px; font-weight: 700; text-align: center; background-color: #f8fafc; color: #475569;">AKSI</th>
                 </tr>
             </thead>
             <tbody id="bodyTabelPerbaikan">
             </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="4" style="text-align: right;">Jumlah</td>
+                    <td id="totalNominalPerbaikan" style="text-align: right;">Rp 0</td>
+                    <td></td>
+                </tr>
+            </tfoot>
         </table>
     </div>
 </div>
@@ -384,6 +402,10 @@
     let cacheServiceLogs = [];
 
     window.onload = function() {
+        const bulanSekarang = String(new Date().getMonth() + 1).padStart(2, '0');
+        const filterBulanEl = document.getElementById('filterBulan');
+        if (filterBulanEl) filterBulanEl.value = bulanSekarang;
+
         try {
             const supabaseTarget = window.supabase || (window.supabaseJS ? window.supabaseJS : null);
             if (supabaseTarget) {
@@ -427,7 +449,7 @@
             } else {
                 cacheServiceLogs = serviceData || [];
                 renderDropdownFilter(cacheServiceLogs);
-                tampilkanTabelPerbaikan(cacheServiceLogs);
+                filterRiwayatPerbaikan();
             }
 
         } catch (err) {
@@ -501,10 +523,12 @@
                     <input type="text" class="log-nota-url" placeholder="URL Nota (Opsional)" value="">
                 </div>
             </td>
+            <td style="text-align: right;"><input type="number" class="log-biaya" placeholder="0" value="0" oninput="hitungTotalNominalPerbaikan()" style="width:100%; text-align:right;"></td>
             <td style="text-align: center;"><button type="button" class="btn-mini-file btn-mini-delete" title="Hapus" onclick="hapusBarisPerbaikan(this)">🗑️</button></td>
         `;
         tbody.insertBefore(baris, tbody.firstChild);
         perbaruiCounter(tbody.children.length);
+        hitungTotalNominalPerbaikan();
     }
 
     function renderDropdownFilter(data) {
@@ -558,19 +582,43 @@
         return new Date(dateStr).toLocaleDateString('id-ID', options);
     }
 
+    function formatRupiah(nilai) {
+        const angka = Number(nilai) || 0;
+        return 'Rp ' + angka.toLocaleString('id-ID');
+    }
+
+    function hitungTotalNominalPerbaikan() {
+        let total = 0;
+        const rows = document.querySelectorAll('#bodyTabelPerbaikan tr');
+        rows.forEach(row => {
+            const inputBiaya = row.querySelector('.log-biaya');
+            if (inputBiaya) {
+                total += Number(inputBiaya.value) || 0;
+            } else {
+                const nominal = Number(row.getAttribute('data-biaya')) || 0;
+                total += nominal;
+            }
+        });
+        const totalEl = document.getElementById('totalNominalPerbaikan');
+        if (totalEl) totalEl.innerText = formatRupiah(total);
+    }
+
     function tampilkanTabelPerbaikan(data) {
         const tbody = document.getElementById('bodyTabelPerbaikan');
         tbody.innerHTML = '';
 
         if (!data || data.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 15px; color:#7f8c8d; font-style:italic;">Tidak ada catatan riwayat perbaikan.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 15px; color:#7f8c8d; font-style:italic;">Tidak ada catatan riwayat perbaikan.</td></tr>`;
             perbaruiCounter(0);
+            hitungTotalNominalPerbaikan();
             return;
         }
 
         data.forEach(log => {
             const baris = document.createElement('tr');
             if (log.id) baris.setAttribute('data-id', log.id);
+            const biaya = Number(log.biaya) || 0;
+            baris.setAttribute('data-biaya', biaya);
 
             const tglFormat = formatTanggalIndo(log.tanggal);
             const nopol = log.nopol || log.no_polisi || '-';
@@ -603,6 +651,7 @@
                     <div style="color: #334155;">${ket}</div>
                     ${notaHtml}
                 </td>
+                <td style="padding: 8px 6px; font-weight: 600; color: #0f172a; font-size: 11px; text-align: right;">${formatRupiah(biaya)}</td>
                 <td style="padding: 8px 6px; text-align: center;">
                     <div style="display: flex; align-items: center; justify-content: center; gap: 6px;">
                         <button onclick='editLogModal(${JSON.stringify(log)})' title="Edit" style="background:none; border:none; cursor:pointer; color:#64748b; font-size:13px;"><i class="fa-solid fa-pen-to-square"></i></button>
@@ -613,6 +662,7 @@
             tbody.appendChild(baris);
         });
         perbaruiCounter(data.length);
+        hitungTotalNominalPerbaikan();
     }
 
     function perbaruiCounter(jumlah) {
@@ -633,6 +683,7 @@
         }
         baris.remove();
         perbaruiCounter(document.getElementById('bodyTabelPerbaikan').children.length);
+        hitungTotalNominalPerbaikan();
     }
 
     async function hapusBarisUnit(tombol) {
