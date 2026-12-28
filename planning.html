@@ -816,10 +816,10 @@
                     if (divisor) {
                         const bbmLiter = kmNum / divisor;
                         totalBbmUsage += bbmLiter;
-                        bbmUsageHtml = `<div class="bbm-usage-display">${bbmLiter.toFixed(1)} L</div>`;
+                        bbmUsageHtml = `<div class="bbm-usage-display">${bbmLiter.toFixed(1)} Liter</div>`;
                     }
 
-                    kmCell.innerHTML = `<div>${kmValue}</div>${bbmUsageHtml}`;
+                    kmCell.innerHTML = `<div>${kmValue} Km</div>${bbmUsageHtml}`;
                 } else {
                     kmCell.innerHTML = '-';
                 }
