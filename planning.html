@@ -126,6 +126,7 @@
         }
 
         .no-rangka-display { font-size: 8.5px; font-weight: bold; color: #bd2130 ; background: #e9ecef; border-radius: 2px; padding: 1px 2px; margin-top: 2px; word-break: break-all; }
+        .bbm-usage-display { font-size: 8.5px; font-weight: bold; color: var(--accent-red); background: #fff3cd; border: 1px dashed #ffc107; border-radius: 2px; padding: 1px 2px; margin-top: 2px; line-height: 1.1; }
         .action-cell { display: flex; gap: 3px; justify-content: center; align-items: center; height: 100%; }
         .btn-add, .btn-del { border: 1px solid #ced4da; background: #fff; border-radius: 3px; width: 24px; height: 24px; cursor: pointer; font-size: 16px; font-weight: bold; color: var(--primary); display: flex; align-items: center; justify-content: center; }
         
@@ -151,7 +152,7 @@
     <datalist id="list-sopir">
         <option value="AGUS WANTO"> <option value="WASIT SUSANTO">
         <option value="SUPRIYADI"> <option value="NUR KHOLIS"> <option value="ALFIN PURNAWAN">
-        <option value="NNNNN"> <option value="WAHYUDI">
+        <option value="WAHYUDI">
     </datalist>
 
     <div id="waModal">
@@ -234,7 +235,7 @@
                         <th style="width: 145px;">NOPOL / SOPIR / NO RANGKA</th>
                         <th style="width: 40px;">OUT</th>
                         <th style="width: 105px;">STATUS</th>
-                        <th style="width: 50px;">KM PP</th>
+                        <th style="width: 55px;">KM PP</th>
                     </tr>
                 </thead>
                 <tbody id="tableBody"></tbody>
@@ -297,7 +298,7 @@
             { id: 'KH 8141 GM', cap: 5 }, { id: 'KH 8942 GN', cap: 5 },
             { id: 'KH 8943 GN', cap: 5 }, { id: 'L 9761 UJ', cap: 8 }
         ];
-        const sopirMaster = ['AGUS WANTO', 'WASIT SUSANTO', 'SUPRIYADI', 'NUR KHOLIS', 'ALFIN PURNAWAN', 'WAHYUDI', 'NNNNN'];
+        const sopirMaster = ['AGUS WANTO', 'WASIT SUSANTO', 'SUPRIYADI', 'NUR KHOLIS', 'ALFIN PURNAWAN', 'WAHYUDI'];
         const quotes = [
             { q: "Cintai pekerjaanmu, maka kamu tidak perlu bekerja satu hari pun dalam hidupmu.", s: "Confucius" },
             { q: "Satu-satunya cara untuk melakukan pekerjaan besar adalah dengan mencintai apa yang Anda lakukan.", s: "Steve Jobs" },
@@ -307,6 +308,88 @@
         ];
 
         let calcTimeout = null;
+
+        function normalizeText(str) {
+            return (str || '')
+                .toUpperCase()
+                .replace(/[^A-Z0-9\s]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function findKmPp(toText, lokasiText) {
+            const toNorm = normalizeText(toText);
+            const lokNorm = normalizeText(lokasiText);
+            if (!toNorm && !lokNorm) return undefined;
+
+            const keys = Object.keys(poiMap);
+            const rawTo = (toText || '').toUpperCase().trim();
+            const rawLok = (lokasiText || '').toUpperCase().trim();
+
+            // 1. Cek exact match nama PT / Delivery To + Lokasi jika lokasi diisi
+            if (rawTo && rawLok) {
+                const combo1 = `${rawTo} ${rawLok}`;
+                const combo2 = `${rawTo} - ${rawLok}`;
+                if (poiMap[combo1] !== undefined && poiMap[combo1] !== null) return poiMap[combo1];
+                if (poiMap[combo2] !== undefined && poiMap[combo2] !== null) return poiMap[combo2];
+
+                const comboNorm = `${toNorm} ${lokNorm}`;
+                const exactComboKey = keys.find(k => normalizeText(k) === comboNorm);
+                if (exactComboKey) return poiMap[exactComboKey];
+
+                // 2. Cek key di peta yang mengandung nama PT DAN lokasi (contoh: "DWI SUKSES SALONOK")
+                const bothMatchKey = keys.find(k => {
+                    const kn = normalizeText(k);
+                    return kn.includes(toNorm) && kn.includes(lokNorm);
+                });
+                if (bothMatchKey) return poiMap[bothMatchKey];
+
+                // 3. Cek key di peta yang mengandung nama PT DAN salah satu kata dari lokasi (skor tertinggi)
+                const lokWords = lokNorm.split(' ').filter(w => w.length >= 2);
+                let bestKey = null;
+                let bestScore = 0;
+                keys.forEach(k => {
+                    const kn = normalizeText(k);
+                    if (kn.includes(toNorm)) {
+                        let score = 0;
+                        lokWords.forEach(w => {
+                            if (kn.includes(w)) score++;
+                        });
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestKey = k;
+                        }
+                    }
+                });
+                if (bestKey && bestScore > 0) return poiMap[bestKey];
+            }
+
+            // 4. Cek exact match nama PT / Delivery To saja
+            if (rawTo && poiMap[rawTo] !== undefined && poiMap[rawTo] !== null) return poiMap[rawTo];
+            const exactToKey = toNorm ? keys.find(k => normalizeText(k) === toNorm) : null;
+            if (exactToKey) return poiMap[exactToKey];
+
+            // 5. Fallback: key di peta mengandung nama PT, atau nama PT mengandung key di peta
+            if (toNorm) {
+                const partialKey = keys.find(k => {
+                    const kn = normalizeText(k);
+                    return kn.includes(toNorm) || toNorm.includes(kn);
+                });
+                if (partialKey) return poiMap[partialKey];
+            }
+
+            // 6. Fallback terakhir: cek berdasarkan lokasi saja
+            if (lokNorm) {
+                if (poiMap[rawLok] !== undefined && poiMap[rawLok] !== null) return poiMap[rawLok];
+                const lokKey = keys.find(k => {
+                    const kn = normalizeText(k);
+                    return kn === lokNorm || kn.includes(lokNorm);
+                });
+                if (lokKey) return poiMap[lokKey];
+            }
+
+            return undefined;
+        }
 
         async function fetchPoiLokasi() {
             try {
@@ -692,7 +775,7 @@
 
         function processCalculations(fetchCloudChart = false) {
             const rows = document.querySelectorAll('#tableBody tr');
-            let tIn = 0, tOut = 0, totalKmPp = 0;
+            let tIn = 0, tOut = 0, totalKmPp = 0, totalBbmUsage = 0;
             const busyN = new Set(), busyS = new Set();
 
             let panTotal = 0, andalanTotal = 0, oceanTotal = 0, sssTotal = 0, globalTotal = 0, tmjTotal = 0;
@@ -709,6 +792,7 @@
                 tOut += effOut;
                 
                 const toText = r.querySelector('.cell-to').innerText.toUpperCase().trim();
+                const lokasiText = r.querySelector('.cell-lokasi').innerText.toUpperCase().trim();
                 const suppText = r.querySelector('.cell-supplier').innerText.toUpperCase().trim();
 
                 if (toText.includes('PAN') || suppText.includes('PAN')) panTotal += effOut;
@@ -718,12 +802,26 @@
                 if (toText.includes('GLOBAL') || suppText.includes('GLOBAL')) globalTotal += effOut;
                 if (toText.includes('TMJ') || suppText.includes('TMJ')) tmjTotal += effOut;
 
-                const kmValue = poiMap[toText];
-                if (kmValue !== undefined && kmValue !== null) {
-                    r.querySelector('.val-km-pp').innerText = kmValue;
-                    totalKmPp += (parseFloat(kmValue) || 0);
+                const kmValue = findKmPp(toText, lokasiText);
+                const kmCell = r.querySelector('.val-km-pp');
+                if (kmValue !== undefined && kmValue !== null && !isNaN(parseFloat(kmValue))) {
+                    const kmNum = parseFloat(kmValue);
+                    totalKmPp += kmNum;
+
+                    let bbmUsageHtml = '';
+                    let divisor = null;
+                    if (valOut === 5 || valOut === 8) divisor = 6;
+                    else if (valOut === 10) divisor = 4.5;
+
+                    if (divisor) {
+                        const bbmLiter = kmNum / divisor;
+                        totalBbmUsage += bbmLiter;
+                        bbmUsageHtml = `<div class="bbm-usage-display">${bbmLiter.toFixed(1)} L</div>`;
+                    }
+
+                    kmCell.innerHTML = `<div>${kmValue}</div>${bbmUsageHtml}`;
                 } else {
-                    r.querySelector('.val-km-pp').innerText = '-';
+                    kmCell.innerHTML = '-';
                 }
 
                 if(st.includes('PROSES') || st.includes('TERJADWAL') || st.includes('LANGSIR') || st.includes('OPER MUATAN')) {
@@ -737,7 +835,7 @@
 
             document.getElementById('totalIn').innerText = tIn;
             document.getElementById('totalOut').innerText = tOut;
-            document.getElementById('grandKmPp').innerText = Math.round(totalKmPp);
+            document.getElementById('grandKmPp').innerHTML = `${Math.round(totalKmPp)}<div class="bbm-usage-display">${totalBbmUsage.toFixed(1)} L</div>`;
             
             document.getElementById('todayTotal').innerHTML = `PAN: ${panTotal} KL | GLOBAL: ${globalTotal} KL | ANDALAN: ${andalanTotal} KL<br>OCEAN: ${oceanTotal} KL | SSS: ${sssTotal} KL | TMJ: ${tmjTotal} KL`;
             
