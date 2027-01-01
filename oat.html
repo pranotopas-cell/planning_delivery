@@ -351,27 +351,27 @@
 
     function inisialisasiDropdownBulan() {
         const dropdownBulan = document.getElementById('filter-bulan');
+        if (!dropdownBulan) return;
         dropdownBulan.innerHTML = '';
 
         const namaBulanIndo = ["JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI", "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"];
         const hariIni = new Date();
-        const tahunSkarang = 2026;
+        const tahunSekarang = hariIni.getFullYear();
+        const bulanAktif = hariIni.getMonth(); // 0 - 11
+        const tahunMulai = 2026;
+        const nilaiBerjalan = `${tahunSekarang}-${bulanAktif}`;
 
-        for (let i = 0; i < 12; i++) {
-            const targetTanggal = new Date(tahunSkarang, hariIni.getMonth() - i, 1);
-            const blnIndex = targetTanggal.getMonth();
-            const thn = targetTanggal.getFullYear();
-
-            const option = document.createElement('option');
-            option.value = blnIndex;
-
-            if (i === 0) {
-                option.innerText = `BULAN INI (${namaBulanIndo[blnIndex]})`;
-                option.selected = true;
-            } else {
-                option.innerText = `${namaBulanIndo[blnIndex]} ${thn}`;
+        for (let yr = tahunSekarang; yr >= tahunMulai; yr--) {
+            const maxBulan = (yr === tahunSekarang) ? bulanAktif : 11;
+            for (let m = maxBulan; m >= 0; m--) {
+                const val = `${yr}-${m}`;
+                const label = `${namaBulanIndo[m]} ${yr}${val === nilaiBerjalan ? ' (Berjalan)' : ''}`;
+                const option = document.createElement('option');
+                option.value = val;
+                option.innerText = label;
+                if (val === nilaiBerjalan) option.selected = true;
+                dropdownBulan.appendChild(option);
             }
-            dropdownBulan.appendChild(option);
         }
     }
 
@@ -542,8 +542,21 @@
         tbody.innerHTML = `<tr><td colspan="22" class="text-center py-4 text-slate-500 italic animate-pulse">Memuat data aktual dari database Supabase...</td></tr>`;
         mBody.innerHTML = `<tr><td colspan="12" class="text-center py-3 text-slate-400 italic">Memuat master data...</td></tr>`;
 
-        const tahun = 2026;
-        const bulanDipilih = parseInt(document.getElementById('filter-bulan').value);
+        const hariIni = new Date();
+        const rawPeriode = String(document.getElementById('filter-bulan')?.value || '').trim();
+        let tahun = hariIni.getFullYear();
+        let bulanDipilih = hariIni.getMonth();
+
+        if (rawPeriode.includes('-')) {
+            const [yrStr, blnStr] = rawPeriode.split('-');
+            const yrNum = parseInt(yrStr, 10);
+            const blnNum = parseInt(blnStr, 10);
+            if (!Number.isNaN(yrNum)) tahun = yrNum;
+            if (!Number.isNaN(blnNum)) bulanDipilih = blnNum;
+        } else if (rawPeriode !== '' && !Number.isNaN(parseInt(rawPeriode, 10))) {
+            bulanDipilih = parseInt(rawPeriode, 10);
+        }
+
         const bulanStr = String(bulanDipilih + 1).padStart(2, '0');
         const formatBulanKey = `${tahun}-${bulanStr}`;
 
@@ -1294,8 +1307,23 @@
             let dataMasterInsert = [];
             let currentMasterIds = [];
 
-            const bulanDipilihIndex = parseInt(document.getElementById('filter-bulan').value) + 1;
-            const formatBulanKey = `2026-${String(bulanDipilihIndex).padStart(2, '0')}`;
+            const hariIni = new Date();
+            const rawPeriode = String(document.getElementById('filter-bulan')?.value || '').trim();
+            let tahun = hariIni.getFullYear();
+            let bulanDipilih = hariIni.getMonth();
+
+            if (rawPeriode.includes('-')) {
+                const [yrStr, blnStr] = rawPeriode.split('-');
+                const yrNum = parseInt(yrStr, 10);
+                const blnNum = parseInt(blnStr, 10);
+                if (!Number.isNaN(yrNum)) tahun = yrNum;
+                if (!Number.isNaN(blnNum)) bulanDipilih = blnNum;
+            } else if (rawPeriode !== '' && !Number.isNaN(parseInt(rawPeriode, 10))) {
+                bulanDipilih = parseInt(rawPeriode, 10);
+            }
+
+            const bulanDipilihIndex = bulanDipilih + 1;
+            const formatBulanKey = `${tahun}-${String(bulanDipilihIndex).padStart(2, '0')}`;
 
             masterRows.forEach(row => {
                 const mid = row.getAttribute('data-id');
