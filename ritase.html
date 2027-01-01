@@ -136,16 +136,28 @@
 
         function setOpsiDropdown() {
             const select = document.getElementById('pilih-periode');
-            const sekarang = new Date();
-            const opsiFormat = { month: 'long', year: 'numeric' };
-            const bulanIniValue = `${sekarang.getFullYear()}-${sekarang.getMonth()}`;
-            const bulanLaluDate = new Date(sekarang.getFullYear(), sekarang.getMonth() - 1, 1);
-            const bulanLaluValue = `${bulanLaluDate.getFullYear()}-${bulanLaluDate.getMonth()}`;
+            if (!select) return;
+            select.innerHTML = '';
 
-            select.innerHTML = `
-                <option value="${bulanIniValue}">${sekarang.toLocaleDateString('id-ID', opsiFormat)}</option>
-                <option value="${bulanLaluValue}">${bulanLaluDate.toLocaleDateString('id-ID', opsiFormat)}</option>
-            `;
+            const namaBulanIndo = ["JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI", "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"];
+            const sekarang = new Date();
+            const tahunSekarang = sekarang.getFullYear();
+            const bulanAktif = sekarang.getMonth(); // 0 - 11
+            const tahunMulai = 2026;
+            const nilaiBerjalan = `${tahunSekarang}-${bulanAktif}`;
+
+            for (let yr = tahunSekarang; yr >= tahunMulai; yr--) {
+                const maxBulan = (yr === tahunSekarang) ? bulanAktif : 11;
+                for (let m = maxBulan; m >= 0; m--) {
+                    const val = `${yr}-${m}`;
+                    const label = `${namaBulanIndo[m]} ${yr}${val === nilaiBerjalan ? ' (Berjalan)' : ''}`;
+                    const opt = document.createElement('option');
+                    opt.value = val;
+                    opt.innerText = label;
+                    if (val === nilaiBerjalan) opt.selected = true;
+                    select.appendChild(opt);
+                }
+            }
         }
 
         async function init(tahunPilihan, bulanPilihan) {
