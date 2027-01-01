@@ -685,6 +685,7 @@
 
     function inisialisasiDropdownBulan() {
         const dropdownBulan = document.getElementById('filter-bulan');
+        if (!dropdownBulan) return;
         dropdownBulan.innerHTML = '';
 
         const namaBulanIndo = [
@@ -692,16 +693,22 @@
             "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"
         ];
         const hariIni = new Date();
-        const bulanAktif = hariIni.getMonth();
-        const tahunSkarang = 2026;
+        const tahunSekarang = hariIni.getFullYear();
+        const bulanAktif = hariIni.getMonth(); // 0 - 11
+        const tahunMulai = 2026;
+        const nilaiBerjalan = `${tahunSekarang}-${bulanAktif}`;
 
-        for (let i = 0; i < 12; i++) {
-            const label = `${namaBulanIndo[i]} ${tahunSkarang}`;
-            const option = document.createElement('option');
-            option.value = i;
-            option.innerText = label;
-            if (i === bulanAktif) option.selected = true;
-            dropdownBulan.appendChild(option);
+        for (let yr = tahunSekarang; yr >= tahunMulai; yr--) {
+            const maxBulan = (yr === tahunSekarang) ? bulanAktif : 11;
+            for (let m = maxBulan; m >= 0; m--) {
+                const val = `${yr}-${m}`;
+                const label = `${namaBulanIndo[m]} ${yr}${val === nilaiBerjalan ? ' (Berjalan)' : ''}`;
+                const option = document.createElement('option');
+                option.value = val;
+                option.innerText = label;
+                if (val === nilaiBerjalan) option.selected = true;
+                dropdownBulan.appendChild(option);
+            }
         }
     }
 
@@ -863,8 +870,21 @@
         const activeUnits = getAllowedNopolList();
 
         try {
-            const tahun = 2026;
-            const bulanDipilih = parseInt(document.getElementById('filter-bulan').value, 10);
+            const hariIni = new Date();
+            const rawPeriode = String(document.getElementById('filter-bulan')?.value || '').trim();
+            let tahun = hariIni.getFullYear();
+            let bulanDipilih = hariIni.getMonth();
+
+            if (rawPeriode.includes('-')) {
+                const [yrStr, blnStr] = rawPeriode.split('-');
+                const yrNum = parseInt(yrStr, 10);
+                const blnNum = parseInt(blnStr, 10);
+                if (!Number.isNaN(yrNum)) tahun = yrNum;
+                if (!Number.isNaN(blnNum)) bulanDipilih = blnNum;
+            } else if (rawPeriode !== '' && !Number.isNaN(parseInt(rawPeriode, 10))) {
+                bulanDipilih = parseInt(rawPeriode, 10);
+            }
+
             const stringBulan = String(bulanDipilih + 1).padStart(2, '0');
             const periodeStr = `${tahun}-${stringBulan}`;
             currentPeriodeKey = periodeStr;
