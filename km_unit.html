@@ -364,15 +364,15 @@
         const namaBulanIndo = ["JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI", "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"];
         const hariIni = new Date();
         const tahunSekarang = hariIni.getFullYear();
-        const bulanAktif = hariIni.getMonth(); // 0 - 11
+        const bulanAktifNum = hariIni.getMonth() + 1;
         const tahunMulai = 2026;
-        const nilaiBerjalan = `${tahunSekarang}-${bulanAktif}`;
+        const nilaiBerjalan = `${tahunSekarang}-${String(bulanAktifNum).padStart(2, '0')}`;
 
         for (let yr = tahunSekarang; yr >= tahunMulai; yr--) {
-            const maxBulan = (yr === tahunSekarang) ? bulanAktif : 11;
-            for (let m = maxBulan; m >= 0; m--) {
-                const val = `${yr}-${m}`;
-                const label = `${namaBulanIndo[m]} ${yr}${val === nilaiBerjalan ? ' (Berjalan)' : ''}`;
+            const maxBulan = (yr === tahunSekarang) ? bulanAktifNum : 12;
+            for (let m = maxBulan; m >= 1; m--) {
+                const val = `${yr}-${String(m).padStart(2, '0')}`;
+                const label = `${namaBulanIndo[m - 1]} ${yr}${val === nilaiBerjalan ? ' (Berjalan)' : ''}`;
                 const kmOpt = document.createElement('option');
                 kmOpt.value = val;
                 kmOpt.innerText = label;
@@ -384,8 +384,13 @@
         
     function sinkronBulanKeUtama(val) {
         const kmBulan = document.getElementById('km-filter-bulan');
-        if (kmBulan && kmBulan.value !== String(val)) {
-            kmBulan.value = String(val);
+        let normalizedVal = String(val ?? '');
+        const legacyMatch = normalizedVal.match(/^(\d{4})-(\d{1,2})$/);
+        if (legacyMatch && parseInt(legacyMatch[2], 10) === 0) {
+            normalizedVal = `${legacyMatch[1]}-01`;
+        }
+        if (kmBulan && kmBulan.value !== normalizedVal) {
+            kmBulan.value = normalizedVal;
         }
         fetchDeliveryData();
     }
@@ -517,9 +522,20 @@
         mapKmPerjalananSaved = {};
 
         try {
-            const tahun = 2026;
+            const now = new Date();
             const bulanSelect = document.getElementById('km-filter-bulan');
-            const bulanDipilih = bulanSelect ? parseInt(bulanSelect.value) : new Date().getMonth();
+            const rawVal = bulanSelect ? String(bulanSelect.value || '').trim() : '';
+
+            let tahun = now.getFullYear();
+            let bulanDipilih = now.getMonth();
+
+            const isoMatch = rawVal.match(/^(\d{4})-(\d{2})$/);
+            if (isoMatch) {
+                tahun = parseInt(isoMatch[1], 10);
+                bulanDipilih = Math.min(11, Math.max(0, parseInt(isoMatch[2], 10) - 1));
+            } else if (rawVal !== '' && !Number.isNaN(parseInt(rawVal, 10))) {
+                bulanDipilih = Math.min(11, Math.max(0, parseInt(rawVal, 10)));
+            }
 
             const stringBulan = String(bulanDipilih + 1).padStart(2, '0');
             const periodeStr = `${tahun}-${stringBulan}`;
